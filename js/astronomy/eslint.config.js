@@ -1,10 +1,11 @@
 import { defineConfig } from 'eslint/config';
 import globals from 'globals';
 import tsParser from '@typescript-eslint/parser';
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
 import prettier from 'eslint-plugin-prettier/recommended';
 import typescriptEslint from 'typescript-eslint';
 import jsdoc from 'eslint-plugin-jsdoc';
-import importPlugin from 'eslint-plugin-import';
+import importPlugin from 'eslint-plugin-import-x';
 import js from '@eslint/js';
 
 const memberTypes = [
@@ -199,7 +200,7 @@ export default defineConfig([
         },
       ],
 
-      'import/extensions': [
+      'import-x/extensions': [
         'error',
         'ignorePackages',
         {
@@ -207,7 +208,7 @@ export default defineConfig([
         },
       ],
 
-      'import/no-extraneous-dependencies': [
+      'import-x/no-extraneous-dependencies': [
         'error',
         {
           devDependencies: ['!**/*.test.js'],
@@ -217,9 +218,11 @@ export default defineConfig([
 
     settings: {
       'import/core-modules': ['ephemerides'],
-      'import/resolver': {
-        typescript: {},
-      },
+      'import-x/resolver-next': [
+        createTypeScriptImportResolver({
+          alwaysTryTypes: true,
+        }),
+      ],
     },
   },
 ]);
