@@ -14,14 +14,19 @@ export default {
     ],
     '@semantic-release/release-notes-generator',
     [
+      '@semantic-release/npm',
+      {
+        npmPublish: false,
+      },
+    ],
+    [
       '@semantic-release/git',
       {
-        assets: ['js/astronomy/package.json'],
+        assets: ['package.json'],
         message:
           'chore(release): ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}',
       },
     ],
-    //'@semantic-release/npm',
     //'@semantic-release/github',
   ],
 };
