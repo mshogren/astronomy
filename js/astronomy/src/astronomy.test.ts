@@ -57,4 +57,23 @@ describe(`getApparentPlace`, () => {
       ])
     );
   });
+
+  it(`matches the NOVAS apparent Venus position without gravitational deflection`, async () => {
+    const actual = await systemUnderTest.getApparentPlace(
+      Ephem.Venus,
+      new JulianDate(2448976, 0.5)
+    );
+
+    // SuperNOVAS 1.3.0, split TDB time, `novas_geom_to_app`, gravity mask 0.
+    // Reference vector: km, ICRF, geocentric Venus, DE441, JD 2448976.5 TDB.
+    const expected = [93182042.36241403, -89147837.2401146, -44055364.80284408];
+    const error = Math.hypot(
+      actual.position[0] - expected[0],
+      actual.position[1] - expected[1],
+      actual.position[2] - expected[2]
+    );
+
+    // The session comparison found the implementations within about 0.06 mm.
+    expect(error).toBeLessThan(0.0000001); // 0.1 mm in kilometers
+  });
 });
