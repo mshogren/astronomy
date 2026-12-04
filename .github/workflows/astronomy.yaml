@@ -5,10 +5,16 @@ on:
     branches: [ main ]
     paths:
       - 'js/astronomy/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/astronomy.yaml'
   pull_request:
     branches: [ main ]
     paths:
       - 'js/astronomy/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/astronomy.yaml'
 
   workflow_dispatch:
 
@@ -32,6 +38,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           registry-url: ${{ env.REGISTRY }}
           cache: 'npm'
+          cache-dependency-path: package-lock.json
           
       - name: install ephemerides dependencies
         run: npm -w js/ephemerides ci

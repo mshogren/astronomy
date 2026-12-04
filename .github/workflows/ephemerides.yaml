@@ -5,10 +5,16 @@ on:
     branches: [ main ]
     paths:
       - 'js/ephemerides/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/ephemerides.yaml'
   pull_request:
     branches: [ main ]
     paths:
       - 'js/ephemerides/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/ephemerides.yaml'
 
   workflow_dispatch:
 
@@ -32,6 +38,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           registry-url: ${{ env.REGISTRY }}
           cache: 'npm'
+          cache-dependency-path: package-lock.json
 
       - name: install dependencies
         run: npm -w js/ephemerides ci
