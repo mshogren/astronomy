@@ -5,15 +5,17 @@ on:
     branches: [ main ]
     paths:
       - 'js/ephemerides/**'
+      - '.github/workflows/ephemerides.yaml'
   pull_request:
     branches: [ main ]
     paths:
       - 'js/ephemerides/**'
+      - '.github/workflows/ephemerides.yaml'
 
   workflow_dispatch:
 
 env:
-  NODE_VERSION: '26'
+  NODE_VERSION: '24'
   REGISTRY: https://registry.npmjs.org/
   HUSKY: 0
 
