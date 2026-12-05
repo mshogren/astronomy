@@ -49,7 +49,7 @@
     "@vitest/browser-webdriverio": "5.0.0",
     "eslint": "10.16.0",
     "eslint-config-prettier": "10.1.9",
-    "eslint-import-resolver-typescript": "4.4.5",
+    "eslint-import-resolver-typescript": "4.4.6",
     "eslint-plugin-import-x": "4.18.1",
     "eslint-plugin-jsdoc": "65.7.1",
     "eslint-plugin-prettier": "5.5.7",
