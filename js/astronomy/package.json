@@ -63,6 +63,6 @@
   },
   "dependencies": {
     "@tsastro/tsofa": "18.1.0",
-    "ephemerides": "1.1.13"
+    "@tsastronomy/ephemerides": "^1.1.22"
   }
 }

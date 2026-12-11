@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Ephem, Ephemerides, JulianDate } from 'ephemerides';
+import { Ephem, Ephemerides, JulianDate } from '@tsastronomy/ephemerides';
 import { Astronomy } from './astronomy';
 import { Place } from './Place';
 
