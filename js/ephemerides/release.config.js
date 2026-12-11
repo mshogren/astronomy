@@ -3,7 +3,9 @@
  */
 export default {
   branches: ['main'],
-  tagFormat: 'ephemerides@v${version}',
+  // The package is @tsastronomy/ephemerides, so its tags carry the scope too:
+  // a tag named for the old unscoped package would not match the published name.
+  tagFormat: '@tsastronomy/ephemerides@v${version}',
   extends: ['semantic-release-monorepo'],
   plugins: [
     [
