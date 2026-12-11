@@ -1,5 +1,5 @@
 {
-  "name": "ephemerides",
+  "name": "@tsastronomy/ephemerides",
   "version": "1.1.22",
   "description": "",
   "type": "module",
@@ -68,5 +68,8 @@
   },
   "dependencies": {
     "jsdom": "31.2.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

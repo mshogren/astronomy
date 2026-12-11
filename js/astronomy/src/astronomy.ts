@@ -17,7 +17,7 @@
  * @module
  */
 /* eslint-enable jsdoc/check-tag-names */
-import { Ephemerides, Ephem, JulianDate } from 'ephemerides';
+import { Ephemerides, Ephem, JulianDate } from '@tsastronomy/ephemerides';
 import { TSOFA } from '@tsastro/tsofa';
 import { Place } from './Place';
 
