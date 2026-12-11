@@ -18,6 +18,13 @@ on:
 
   workflow_dispatch:
 
+# Both package workflows push a release commit to main. Run at the same time and
+# the second one finds main moved underneath it and refuses to publish, which is
+# how ephemerides 1.1.24 was lost on 2026-12-11. One shared group serialises them.
+concurrency:
+  group: semantic-release-main
+  cancel-in-progress: false
+
 env:
   NODE_VERSION: '26'
   REGISTRY: https://registry.npmjs.org/
@@ -29,6 +36,9 @@ jobs:
     permissions:
       contents: write
       packages: write
+      # Trusted publishing: npm exchanges this identity for a short-lived token,
+      # so no npm token is stored in the repository.
+      id-token: write
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -39,6 +49,13 @@ jobs:
           registry-url: ${{ env.REGISTRY }}
           cache: 'npm'
           cache-dependency-path: package-lock.json
+
+      - name: check npm supports trusted publishing
+        # npm 11.5.1 is the first version that can exchange an OIDC identity for a
+        # publish token; a silent older npm would fall back to needing a token.
+        run: |
+          npm install -g npm@latest
+          npm --version
 
       - name: install dependencies
         run: npm -w js/ephemerides ci
@@ -79,7 +96,7 @@ jobs:
 
       - name: publish
         if: steps.semantic.outputs.new_release_published == 'true'
+        # No NODE_AUTH_TOKEN: npm uses the OIDC identity above, and the
+        # provenance attestation is generated from it.
         run: npm -w js/ephemerides publish
-        env:
-          NODE_AUTH_TOKEN: ${{secrets.npm_token}}
 
