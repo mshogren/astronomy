@@ -1,5 +1,5 @@
 {
-  "name": "astronomy",
+  "name": "@tsastronomy/astronomy",
   "version": "1.1.6",
   "description": "",
   "type": "module",
@@ -63,6 +63,9 @@
   },
   "dependencies": {
     "@tsastro/tsofa": "18.1.0",
-    "@tsastronomy/ephemerides": "^1.1.22"
+    "@tsastronomy/ephemerides": "^1.1.23"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
