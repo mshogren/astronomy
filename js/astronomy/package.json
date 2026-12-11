@@ -16,7 +16,8 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mshogren/astronomy.git"
+    "url": "git+https://github.com/mshogren/astronomy.git",
+    "directory": "js/astronomy"
   },
   "author": "mshogren",
   "license": "MIT",
