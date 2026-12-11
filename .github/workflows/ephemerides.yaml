@@ -83,3 +83,15 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{secrets.npm_token}}
 
+      - name: publish the current version on demand
+        # Recovery path. The step above only runs when semantic-release makes a
+        # new release, so a release whose publish failed can never be published by
+        # re-running: there is no new release to trigger it. This publishes
+        # whatever version main currently carries, which is what a failed release
+        # left behind. npm refuses to overwrite an existing version, so a second
+        # run is a loud error rather than a silent overwrite.
+        if: github.event_name == 'workflow_dispatch'
+        run: npm -w js/ephemerides publish
+        env:
+          NODE_AUTH_TOKEN: ${{secrets.npm_token}}
+
