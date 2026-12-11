@@ -3,7 +3,8 @@
  */
 export default {
   branches: ['main'],
-  tagFormat: 'astronomy@v${version}',
+  // Scoped with the organization, like the package itself.
+  tagFormat: '@tsastronomy/astronomy@v${version}',
   extends: ['semantic-release-monorepo'],
   plugins: [
     [
