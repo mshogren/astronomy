@@ -110,12 +110,14 @@ jobs:
         run: npm -w js/astronomy run build
 
   release:
-    # One release at a time, across runs. A queued release run is replaced by a
-    # newer one, which is harmless: semantic-release computes the next version
-    # from every commit since the last tag, so the surviving run covers both.
-    concurrency:
-      group: release-main
-      cancel-in-progress: false
+    # No concurrency group, deliberately. Both packages release inside this one
+    # job in order, so the race that started all this - two releases pushing to
+    # main at once - cannot happen within a push. What remains is two *runs*
+    # overlapping, which needs two pushes to main inside the few minutes a release
+    # takes; when it does, semantic-release stops with "local branch is behind
+    # remote", the run goes red, and the next push releases both. A red run that
+    # says why is better than a concurrency group that cancels runs and takes the
+    # tests with it.
     needs: [changes, test-ephemerides, test-astronomy]
     if: |
       always() && github.event_name == 'push' && !cancelled() &&
