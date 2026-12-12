@@ -152,6 +152,20 @@ jobs:
       - name: install dependencies
         run: npm ci
 
+      # npm publish packs whatever is on disk, and dist/ is gitignored, so the
+      # release job has to build what it publishes. Leaving this out publishes a
+      # tarball with no dist/ at all: main, module and types all point into it.
+      # astronomy resolves @tsastronomy/ephemerides through its dist/*.d.ts, so
+      # ephemerides is built first - including when only astronomy changed, or the
+      # astronomy build stops with TS2307.
+      - name: build ephemerides
+        if: needs.changes.outputs.ephemerides == 'true' || needs.changes.outputs.astronomy == 'true'
+        run: npm -w js/ephemerides run build
+
+      - name: build astronomy
+        if: needs.changes.outputs.astronomy == 'true'
+        run: npm -w js/astronomy run build
+
       - name: Semantic Release (ephemerides)
         id: eph
         if: needs.changes.outputs.ephemerides == 'true'
