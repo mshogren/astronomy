@@ -1,0 +1,211 @@
+name: release
+
+# One workflow for both packages. They share a branch and each release pushes a
+# commit to it, so two releases must never run at once — but the tests must run
+# for every push. Two workflows could not do both: a shared concurrency group
+# serialises everything in a workflow that has a single job, and GitHub cancels
+# the queued run when another arrives, which is how the tests stopped running on
+# 2026-12-12. Here the tests are their own jobs, and only the release job takes
+# the lock.
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'js/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/release.yaml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'js/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/release.yaml'
+
+  workflow_dispatch:
+
+env:
+  NODE_VERSION: '26'
+  REGISTRY: https://registry.npmjs.org/
+  HUSKY: 0
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      ephemerides: ${{ steps.filter.outputs.ephemerides }}
+      astronomy: ${{ steps.filter.outputs.astronomy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            ephemerides:
+              - 'js/ephemerides/**'
+              - 'package.json'
+              - 'package-lock.json'
+            astronomy:
+              - 'js/astronomy/**'
+              - 'package.json'
+              - 'package-lock.json'
+
+  test-ephemerides:
+    needs: changes
+    if: needs.changes.outputs.ephemerides == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: install dependencies
+        run: npm -w js/ephemerides ci
+
+      - name: test
+        run: npm -w js/ephemerides run test -- --run
+
+      - name: test:browser
+        run: npm -w js/ephemerides run test:browser
+
+      - name: compile
+        run: npm -w js/ephemerides run build
+
+  test-astronomy:
+    needs: changes
+    if: needs.changes.outputs.astronomy == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: install ephemerides dependencies
+        run: npm -w js/ephemerides ci
+
+      - name: build ephemerides
+        run: npm -w js/ephemerides run build
+
+      - name: install dependencies
+        run: npm -w js/astronomy ci
+
+      - name: test
+        run: npm -w js/astronomy run test -- --run
+
+      - name: compile
+        run: npm -w js/astronomy run build
+
+  release:
+    # One release at a time, across runs. A queued release run is replaced by a
+    # newer one, which is harmless: semantic-release computes the next version
+    # from every commit since the last tag, so the surviving run covers both.
+    concurrency:
+      group: release-main
+      cancel-in-progress: false
+    needs: [changes, test-ephemerides, test-astronomy]
+    if: |
+      always() && github.event_name == 'push' && !cancelled() &&
+      (needs.changes.outputs.ephemerides == 'true' || needs.changes.outputs.astronomy == 'true') &&
+      needs.changes.result == 'success' &&
+      (needs.test-ephemerides.result == 'success' || needs.test-ephemerides.result == 'skipped') &&
+      (needs.test-astronomy.result == 'success' || needs.test-astronomy.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+      # Trusted publishing: npm exchanges this identity for a short-lived token,
+      # so no npm token is stored in the repository.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          registry-url: ${{ env.REGISTRY }}
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: check npm supports trusted publishing
+        # npm 11.5.1 is the first version that can exchange an OIDC identity for a
+        # publish token; a silent older npm would fall back to needing a token.
+        run: |
+          npm install -g npm@latest
+          npm --version
+
+      - name: install dependencies
+        run: npm ci
+
+      - name: Semantic Release (ephemerides)
+        id: eph
+        if: needs.changes.outputs.ephemerides == 'true'
+        uses: cycjimmy/semantic-release-action@ad51787758d9654d5a75150a89a6fa9b3ccef95e # v8.1.4
+        with:
+          extra_plugins: |
+            conventional-changelog-conventionalcommits
+            @semantic-release/git
+          extends: |
+            semantic-release-monorepo
+          working_directory: js/ephemerides
+        env:
+          GITHUB_TOKEN: ${{ secrets.github_token }}
+
+      - name: Create Release (ephemerides)
+        uses: comnoco/create-release-action@7dea6dc82ac9d97ced7a764aa82811451bba80e0 # v2.0.5
+        if: steps.eph.outputs.new_release_published == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.github_token }}
+        with:
+          tag_name: ${{ steps.eph.outputs.new_release_git_tag }}
+          release_name: ${{ steps.eph.outputs.new_release_git_tag }}
+          body: |
+            ${{ steps.eph.outputs.new_release_notes }}
+
+      - name: publish (ephemerides)
+        if: steps.eph.outputs.new_release_published == 'true'
+        # No NODE_AUTH_TOKEN: npm uses the OIDC identity above, and the
+        # provenance attestation is generated from it.
+        run: npm -w js/ephemerides publish
+
+      - name: Semantic Release (astronomy)
+        id: astro
+        if: needs.changes.outputs.astronomy == 'true'
+        uses: cycjimmy/semantic-release-action@ad51787758d9654d5a75150a89a6fa9b3ccef95e # v8.1.4
+        with:
+          extra_plugins: |
+            conventional-changelog-conventionalcommits
+            @semantic-release/git
+          extends: |
+            semantic-release-monorepo
+          working_directory: js/astronomy
+        env:
+          GITHUB_TOKEN: ${{ secrets.github_token }}
+
+      - name: Create Release (astronomy)
+        uses: comnoco/create-release-action@7dea6dc82ac9d97ced7a764aa82811451bba80e0 # v2.0.5
+        if: steps.astro.outputs.new_release_published == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.github_token }}
+        with:
+          tag_name: ${{ steps.astro.outputs.new_release_git_tag }}
+          release_name: ${{ steps.astro.outputs.new_release_git_tag }}
+          body: |
+            ${{ steps.astro.outputs.new_release_notes }}
+
+      - name: publish (astronomy)
+        if: steps.astro.outputs.new_release_published == 'true'
+        run: npm -w js/astronomy publish
