@@ -1,0 +1,3 @@
+Temporary file: this branch exists only to make the restructured release
+workflow run its test jobs on a pull_request event. The PR will be closed
+and this branch deleted; nothing here is meant to reach main.
