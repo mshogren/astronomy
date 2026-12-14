@@ -9,16 +9,20 @@
   ],
   "lockFileMaintenance": {
     "enabled": true,
-    "schedule": ["before 6am"],
+    "schedule": [
+      "before 6am"
+    ],
     "automerge": true
   },
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Keep each published package's own version in step with npm, since semantic-release no longer commits the bump back to main",
-      "managerFilePatterns": ["/^js\\/[^/]+\\/package\\.json$/"],
+      "description": "Keep each published package's own version in step with npm, since semantic-release no longer commits the bump back to main. No ^ anchors: Renovate compiles matchStrings with the g flag only, so ^ would match only the start of the file and extract nothing.",
+      "managerFilePatterns": [
+        "/^js\\/[^/]+\\/package\\.json$/"
+      ],
       "matchStrings": [
-        "^\\s{2}\"name\":\\s*\"(?<depName>[^\"]+)\",?\\n\\s{2}\"version\":\\s*\"(?<currentValue>[^\"]+)\""
+        "\\n[ \\t]*\"name\":\\s*\"(?<depName>@tsastronomy/[^\"]+)\",\\n[ \\t]*\"version\":\\s*\"(?<currentValue>[^\"]+)\""
       ],
       "datasourceTemplate": "npm",
       "versioningTemplate": "semver"
@@ -26,23 +30,58 @@
   ],
   "packageRules": [
     {
-      "description": "The workspace packages are developed side by side: pinning them to a published version would stop npm linking the local copy and install a duplicate from the registry instead",
-      "matchPackageNames": ["@tsastronomy/*"],
-      "rangeStrategy": "in-range-only"
+      "description": "The workspace packages are developed side by side: pinning them to a published version would stop npm linking the local copy and install a duplicate from the registry instead. Scoped to the npm manager so it cannot silence the version-sync manager below (in-range-only means 'ignore package file updates').",
+      "matchPackageNames": [
+        "@tsastronomy/*"
+      ],
+      "rangeStrategy": "in-range-only",
+      "matchManagers": [
+        "npm"
+      ]
     },
     {
-      "matchManagers": ["npm"],
-      "matchDepTypes": ["dependencies", "devDependencies"],
-      "matchUpdateTypes": ["minor", "patch"],
-      "schedule": ["before 6am"],
+      "matchManagers": [
+        "npm"
+      ],
+      "matchDepTypes": [
+        "dependencies",
+        "devDependencies"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "schedule": [
+        "before 6am"
+      ],
       "automerge": true
     },
     {
-      "description": "Version sync for the packages themselves: patch/minor only, same quiet window",
-      "matchManagers": ["custom.regex"],
-      "matchUpdateTypes": ["patch", "minor"],
-      "schedule": ["before 6am"],
-      "automerge": true
+      "description": "An exact version field is not a range: replace is what makes the version sync above able to write it. Kept as its own rule because Renovate forbids rangeStrategy together with matchUpdateTypes.",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchPackageNames": [
+        "@tsastronomy/*"
+      ],
+      "rangeStrategy": "replace"
+    },
+    {
+      "description": "Version sync for the packages themselves: patch/minor only, same quiet window. The rangeStrategy replace rule below overrides the in-range-only workspace rule for this manager, which would otherwise never touch the package file.",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchUpdateTypes": [
+        "patch",
+        "minor"
+      ],
+      "schedule": [
+        "before 6am"
+      ],
+      "automerge": true,
+      "matchPackageNames": [
+        "@tsastronomy/*"
+      ]
     }
   ],
   "platformAutomerge": true,
