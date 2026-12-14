@@ -57,7 +57,17 @@
       "automerge": true
     },
     {
-      "description": "Version sync for the packages themselves: patch/minor only, same quiet window. rangeStrategy replace overrides the in-range-only workspace rule for this manager, which would otherwise never touch the package file.",
+      "description": "An exact version field is not a range: replace is what makes the version sync above able to write it. Kept as its own rule because Renovate forbids rangeStrategy together with matchUpdateTypes.",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchPackageNames": [
+        "@tsastronomy/*"
+      ],
+      "rangeStrategy": "replace"
+    },
+    {
+      "description": "Version sync for the packages themselves: patch/minor only, same quiet window. The rangeStrategy replace rule below overrides the in-range-only workspace rule for this manager, which would otherwise never touch the package file.",
       "matchManagers": [
         "custom.regex"
       ],
@@ -71,8 +81,7 @@
       "automerge": true,
       "matchPackageNames": [
         "@tsastronomy/*"
-      ],
-      "rangeStrategy": "replace"
+      ]
     }
   ],
   "platformAutomerge": true,
