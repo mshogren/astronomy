@@ -34,7 +34,7 @@
     },
     {
       "description": "Version sync for the packages themselves: patch/minor only, same quiet window",
-      "matchManagers": ["regex"],
+      "matchManagers": ["custom.regex"],
       "matchUpdateTypes": ["patch", "minor"],
       "schedule": ["before 6am"],
       "automerge": true
