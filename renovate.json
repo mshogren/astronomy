@@ -26,6 +26,11 @@
   ],
   "packageRules": [
     {
+      "description": "The workspace packages are developed side by side: pinning them to a published version would stop npm linking the local copy and install a duplicate from the registry instead",
+      "matchPackageNames": ["@tsastronomy/*"],
+      "rangeStrategy": "in-range-only"
+    },
+    {
       "matchManagers": ["npm"],
       "matchDepTypes": ["dependencies", "devDependencies"],
       "matchUpdateTypes": ["minor", "patch"],
