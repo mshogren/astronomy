@@ -10,6 +10,23 @@ The VSOP models are semi-analytic models of equations with periodic terms.  The 
 
 I decided to use the JPL DE models but found that there were not suitable libraries written for the programming languages I wish to use so I have decided to create my own npm package [here](js/ephemerides/).  Originally my idea was to model this on a Java project called [JDERead](https://sourceforge.net/projects/jderead/) by [Peter Hristozov](https://sourceforge.net/u/peterhri/profile/).  Specifically I would have been using the coefficients like [this](https://sourceforge.net/p/jderead/code/ci/v.1.5/tree/JDEread/src/jderead/DEephem.java) but using my own method for retrieving the coefficients that was browser friendly.  It has come to my attention that there may be more efficient algorithms for calculating the Chebyshev polynomials so I will investigate.
 
+## Using the packages
+
+`@tsastronomy/astronomy` needs an ephemerides data source, and it does not ship one: it takes an
+`Ephemerides` instance in its constructor. `@tsastronomy/ephemerides` is therefore a **peer
+dependency** — install it alongside astronomy and give it the JPL DE data it should read.
+
+```bash
+npm install @tsastronomy/astronomy @tsastronomy/ephemerides
+```
+
+```ts
+import { Ephemerides } from '@tsastronomy/ephemerides';
+import { Astronomy } from '@tsastronomy/astronomy';
+
+const astronomy = new Astronomy(new Ephemerides('441', 'https://example.com/de441'));
+```
+
 ## SOFA
 Many algorithms and calculations depend on common transformations between coordinate systems and frames of reference, between various calendars and time scales, etc.  A useful collection of these is the [International Astronomical Union's Standards of Fundamental Astronomy (SOFA)](http://www.iausofa.org/index.html).
 
