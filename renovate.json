@@ -1,4 +1,5 @@
 {
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "configMigration": true,
   "extends": [
     "config:recommended",
@@ -11,11 +12,30 @@
     "schedule": ["before 6am"],
     "automerge": true
   },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Keep each published package's own version in step with npm, since semantic-release no longer commits the bump back to main",
+      "managerFilePatterns": ["/^js\\/[^/]+\\/package\\.json$/"],
+      "matchStrings": [
+        "^\\s{2}\"name\":\\s*\"(?<depName>[^\"]+)\",?\\n\\s{2}\"version\":\\s*\"(?<currentValue>[^\"]+)\""
+      ],
+      "datasourceTemplate": "npm",
+      "versioningTemplate": "semver"
+    }
+  ],
   "packageRules": [
     {
       "matchManagers": ["npm"],
       "matchDepTypes": ["dependencies", "devDependencies"],
       "matchUpdateTypes": ["minor", "patch"],
+      "schedule": ["before 6am"],
+      "automerge": true
+    },
+    {
+      "description": "Version sync for the packages themselves: patch/minor only, same quiet window",
+      "matchManagers": ["regex"],
+      "matchUpdateTypes": ["patch", "minor"],
       "schedule": ["before 6am"],
       "automerge": true
     }
