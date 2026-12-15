@@ -39,6 +39,22 @@ describe(`getAstrometricPlace`, () => {
       ])
     );
   });
+
+  // A JD-integer date is 12h TT, so the fractional part is 0 and the light-time correction pushes it
+  // negative -- the case that used to recurse forever.
+  // https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='2'&OBJ_DATA='YES'&MAKE_EPHEM='YES'&EPHEM_TYPE='VECTORS'&CENTER='@399'&TLIST='2448976.0'&VEC_TABLE='3'&REF_SYSTEM='ICRF'&REF_PLANE='FRAME'&VEC_CORR='LT'&CAL_TYPE='M'&OUT_UNITS='KM-S'&VEC_LABELS='YES'&VEC_DELTA_T='NO'
+  it(`terminates and matches Horizons on an integer Julian date`, async () => {
+    const actual = await systemUnderTest.getAstrometricPlace(
+      Ephem.Venus,
+      new JulianDate(2448976, 0)
+    );
+    expect(actual).toEqual(
+      new Place([
+        92545130.58455238, -90329791.3784334, -44629359.480051875,
+        15.124493441393193, 27.477687019132503, 13.334416212422557,
+      ])
+    );
+  });
 });
 
 describe(`getApparentPlace`, () => {

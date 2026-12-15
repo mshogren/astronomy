@@ -117,11 +117,19 @@ export class Astronomy {
     const geocentric = TSOFA.jauPmp(target.position, earth.position);
 
     const lt = TSOFA.jauPm(geocentric) / this.clightkmday;
-    const offset = originalDate.offset - lt;
 
-    const newDate = new JulianDate(originalDate.jd, offset);
+    const newDate = new JulianDate(originalDate.jd, originalDate.offset - lt);
 
-    if (previousDate && Math.abs(offset - previousDate.offset) < 1e-16) {
+    // Compare the normalized dates, not the raw offsets. JulianDate folds a negative offset into the
+    // integer part (jd - 1, offset + 1), so on any date whose offset is smaller than the light-time
+    // in days -- every 12h TT epoch, where offset is 0 -- a comparison of raw offsets sees a
+    // difference of about 1 on every pass and the recursion never terminates.
+    if (
+      previousDate &&
+      Math.abs(newDate.jd - previousDate.jd) +
+        Math.abs(newDate.offset - previousDate.offset) <
+        1e-16
+    ) {
       return new Place(
         TSOFA.jauPmp(target.position, earth.position).concat(
           TSOFA.jauPmp(target.velocity, earth.velocity)
