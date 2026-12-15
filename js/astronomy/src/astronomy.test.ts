@@ -58,3 +58,21 @@ describe(`getApparentPlace`, () => {
     );
   });
 });
+
+describe(`getAstrometricPlace on a JD-integer date`, () => {
+  const systemUnderTest = new Astronomy(ephem);
+
+  // A JD-integer date is 12h TT, so the fractional part is 0 and the light-time correction pushes it
+  // negative -- the case that used to recurse forever. Horizons, CENTER='@399', VEC_CORR='LT':
+  // https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='2'&OBJ_DATA='YES'&MAKE_EPHEM='YES'&EPHEM_TYPE='VECTORS'&CENTER='@399'&TLIST='2448976.0'&VEC_TABLE='3'&REF_SYSTEM='ICRF'&REF_PLANE='FRAME'&VEC_CORR='LT'&CAL_TYPE='M'&OUT_UNITS='KM-S'&VEC_LABELS='YES'&VEC_DELTA_T='NO'
+  it(`terminates and matches Horizons for Venus on December 19, 1992`, async () => {
+    const actual = await systemUnderTest.getAstrometricPlace(
+      Ephem.Venus,
+      new JulianDate(2448976, 0)
+    );
+    const expected = [92545130.584552, -90329791.378433, -44629359.480052];
+    for (let i = 0; i < 3; i++) {
+      expect(Math.abs(actual.position[i] - expected[i])).toBeLessThan(1);
+    }
+  });
+});
