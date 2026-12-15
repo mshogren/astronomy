@@ -58,3 +58,24 @@ describe(`getApparentPlace`, () => {
     );
   });
 });
+
+describe(`Astronomy constructed after the ephemerides have loaded`, () => {
+  // The speed of light comes from the DE header, which stores it in km/s. Reading it before the
+  // series loaded gave m/s, and Astronomy takes the value once, in its constructor -- so the same
+  // call produced different answers depending on whether anything had touched the ephemerides first.
+  it(`gives the same apparent place as one constructed before loading`, async () => {
+    const loaded = new Ephemerides('test', '../../content/');
+    await loaded.getEphemeris(Ephem.Earth, new JulianDate(2448976, 0.5));
+
+    const systemUnderTest = new Astronomy(loaded);
+
+    const actual = await systemUnderTest.getApparentPlace(
+      Ephem.Venus,
+      new JulianDate(2448976, 0.5)
+    );
+
+    expect(actual.position[0]).toBeCloseTo(93182042.36241399, 3);
+    expect(actual.position[1]).toBeCloseTo(-89147837.24011457, 3);
+    expect(actual.position[2]).toBeCloseTo(-44055364.80284409, 3);
+  });
+});
