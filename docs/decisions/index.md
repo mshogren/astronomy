@@ -11,6 +11,12 @@ General information about architectural decision records is available at <https:
 * [ADR-0000](0000-use-markdown-architectural-decision-records.md) - Use Markdown Architectural Decision Records
 * [ADR-0001](0001-use-commitlint.md) - Use commitlint
 * [ADR-0002](0002-use-renovate-to-automate-dependency-updates.md) - Use renovate to automate dependency updates
+* [ADR-0003](0003-use-github-actions-for-ci-cd.md) - Use Github Actions for CI/CD
+* [ADR-0004](0004-use-an-automated-software-release-pipeline.md) - Use an automated software release pipeline
+* [ADR-0005](0005-use-typescript-for-libraries.md) - Use TypeScript for libraries
+* [ADR-0006](0006-use-vite-as-bundler-for-libraries.md) - Use Vite as bundler for libraries
+* [ADR-0007](0007-use-vitest-as-test-framework-for-libraries.md) - Use Vitest as test framework for libraries
+* [ADR-0008](0008-use-coverage-and-mutation-testing.md) - Use coverage and mutation testing
 
 <!-- adrlogstop -->
 
