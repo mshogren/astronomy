@@ -14,9 +14,12 @@ Pluto, Sun, Moon) or number. `jd` is the julian date in TDB.
   apparent (no defl.)  astrometric + stellar aberration
   apparent             astrometric + gravitational deflection by the Sun + aberration
 
-Each position is printed as an ICRF vector in km. The AU value used for the conversion is
-read from the ephemeris file's comment area (1.495978707e8 km for DE440/DE441), not
-hard-coded.
+Each row prints the ICRF position (km) and velocity (km/s): geometric, astrometric,
+apparent without gravitational deflection (aberration only), and apparent with the
+deflection. The velocities for the two apparent rows are the astrometric velocities --
+aberration and deflection change the direction of the light, not the body's motion.
+The AU and the speed of light are read from the ephemeris file's comment area (AU
+1.495978707e8 km, CLIGHT 2.99792458e5 km/s for DE440/DE441), not hard-coded.
 
 On Debian trixie or later the libraries come from apt:
 
@@ -35,8 +38,6 @@ import ctypes.util
 import math
 import re
 import sys
-
-C_AU_DAY = 173.14463267424034  # speed of light, AU per day
 
 # NOVAS planet numbers (enum novas_planet in novas.h)
 BODIES = {
@@ -97,14 +98,17 @@ def open_ephemeris(bsp):
     return eph
 
 
-def au_from_bsp(bsp):
-    """The AU constant from the ephemeris file's comment area, in km."""
+def constants_from_bsp(bsp):
+    """AU (km) and CLIGHT (km/s) from the ephemeris file's comment area."""
     with open(bsp, "rb") as f:
         head = f.read(4 * 1024 * 1024).decode("latin-1")
-    m = re.search(r"(?:^|[\x00\s])AU\s+([0-9.]+[DEde][+-]?\d+)", head)
-    if not m:
-        sys.exit("no AU constant found in the comment area of " + bsp)
-    return float(m.group(1).replace("D", "E").replace("d", "e"))
+    out = {}
+    for name in ("AU", "CLIGHT"):
+        m = re.search(r"(?:^|[\x00\s])%s\s+([0-9.]+[DEde][+-]?\d+)" % name, head)
+        if not m:
+            sys.exit("no %s constant found in the comment area of %s" % (name, bsp))
+        out[name] = float(m.group(1).replace("D", "E").replace("d", "e"))
+    return out["AU"], out["CLIGHT"]
 
 
 def body_state(sn, body_id, jd):
@@ -136,29 +140,38 @@ def corrected(sn, fn, *args):
     return tuple(out)
 
 
-def positions(sn, body_id, jd):
+def positions(sn, body_id, jd, c_au_day):
     epos, evel = body_state(sn, EARTH, jd)
     spos, _ = body_state(sn, SUN, jd)
-    tpos, _ = body_state(sn, body_id, jd)
+    tpos, tvel = body_state(sn, body_id, jd)
 
     geometric = sub(tpos, epos)
+    geometric_vel = sub(tvel, evel)
 
     # light-time: evaluate the target at jd - |geocentric|/c until it settles
     astrometric = geometric
-    for _ in range(6):
-        lt = norm(astrometric) / C_AU_DAY
-        tp, _ = body_state(sn, body_id, jd - lt)
+    tpos_lt, tvel_lt = tpos, tvel
+    for _ in range(8):
+        lt = norm(astrometric) / c_au_day
+        tp, tv = body_state(sn, body_id, jd - lt)
         nxt = sub(tp, epos)
-        if norm(sub(nxt, astrometric)) < 1e-13:
+        tpos_lt, tvel_lt = tp, tv
+        if norm(sub(nxt, astrometric)) < 1e-17:
             astrometric = nxt
             break
         astrometric = nxt
+    astrometric_vel = sub(tvel_lt, evel)
 
     apparent_no_deflection = corrected(sn, sn.aberration, V3(*astrometric), V3(*evel), 0.0)
     # grav_vec(pos_src, pos_obs, pos_body, rmass): deflection by the Sun, rmass in solar masses
     deflected = corrected(sn, sn.grav_vec, V3(*astrometric), V3(*epos), V3(*spos), 1.0)
     apparent = corrected(sn, sn.aberration, V3(*deflected), V3(*evel), 0.0)
-    return geometric, astrometric, apparent_no_deflection, apparent
+    return (
+        (geometric, geometric_vel),
+        (astrometric, astrometric_vel),
+        (apparent_no_deflection, astrometric_vel),
+        (apparent, astrometric_vel),
+    )
 
 
 def parse_body(text):
@@ -182,17 +195,22 @@ def main():
     body_name, body_id = parse_body(body_text)
     sn = load_supernovas()
     open_ephemeris(bsp)
-    au = au_from_bsp(bsp)
+    au, clight = constants_from_bsp(bsp)
+    c_au_day = clight * 86400.0 / au
+    kms = au / 86400.0
 
-    rows = positions(sn, body_id, jd)
+    rows = positions(sn, body_id, jd, c_au_day)
 
-    print("ephemeris %s   AU = %.6f km (from the file)   %s   JD %.6f TDB" % (
-        bsp, au, body_name, jd))
+    print("ephemeris %s   AU = %.6f km   CLIGHT = %.3f km/s (from the file)   %s   JD %.6f TDB"
+          % (bsp, au, clight, body_name, jd))
     print()
-    print("%-22s %20s %20s %20s" % ("", "x (km)", "y (km)", "z (km)"))
-    for label, vec in zip(("geometric", "astrometric", "apparent (no defl.)", "apparent"), rows):
-        print("%-22s %20.9f %20.9f %20.9f" % (
-            label, vec[0] * au, vec[1] * au, vec[2] * au))
+    print("%-22s %19s %19s %19s   %15s %15s %15s"
+          % ("", "x (km)", "y (km)", "z (km)", "vx (km/s)", "vy (km/s)", "vz (km/s)"))
+    for label, (pos, vel) in zip(
+            ("geometric", "astrometric", "apparent (no defl.)", "apparent"), rows):
+        print("%-22s %19.9f %19.9f %19.9f   %15.12f %15.12f %15.12f"
+              % (label, pos[0] * au, pos[1] * au, pos[2] * au,
+                 vel[0] * kms, vel[1] * kms, vel[2] * kms))
 
 
 if __name__ == "__main__":
