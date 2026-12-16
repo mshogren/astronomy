@@ -14,8 +14,9 @@ Pluto, Sun, Moon) or number. `jd` is the julian date in TDB.
   apparent (no defl.)  astrometric + stellar aberration
   apparent             astrometric + gravitational deflection by the Sun + aberration
 
-Each position is printed as an ICRF vector in AU and in km. The AU value is read from the
-ephemeris file's comment area (1.495978707e8 km for DE440/DE441), not hard-coded.
+Each position is printed as an ICRF vector in km. The AU value used for the conversion is
+read from the ephemeris file's comment area (1.495978707e8 km for DE440/DE441), not
+hard-coded.
 
 On Debian trixie or later the libraries come from apt:
 
@@ -188,11 +189,10 @@ def main():
     print("ephemeris %s   AU = %.6f km (from the file)   %s   JD %.6f TDB" % (
         bsp, au, body_name, jd))
     print()
-    print("%-22s %15s %15s %15s   %15s %15s %15s" % (
-        "", "x (AU)", "y (AU)", "z (AU)", "x (km)", "y (km)", "z (km)"))
+    print("%-22s %20s %20s %20s" % ("", "x (km)", "y (km)", "z (km)"))
     for label, vec in zip(("geometric", "astrometric", "apparent (no defl.)", "apparent"), rows):
-        print("%-22s %15.12f %15.12f %15.12f   %15.3f %15.3f %15.3f" % (
-            label, vec[0], vec[1], vec[2], vec[0] * au, vec[1] * au, vec[2] * au))
+        print("%-22s %20.9f %20.9f %20.9f" % (
+            label, vec[0] * au, vec[1] * au, vec[2] * au))
 
 
 if __name__ == "__main__":
