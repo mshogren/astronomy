@@ -100,10 +100,6 @@ export class Ephemerides {
    * @returns The speed of light in m/s.
    */
   get clight(): number {
-    // The DE header stores CLIGHT in km/s (299792.458); this getter is documented in m/s. Returning
-    // the raw header value made the unit depend on whether the series had been loaded yet, and
-    // Astronomy reads this value once, in its constructor: construct it after any ephemeris call and
-    // light-time comes out 1000 times too long and the aberration term 1000 times too large.
     const seriesClight = this.series?.clight;
     return seriesClight ? seriesClight * 1000 : 299792458;
   }
