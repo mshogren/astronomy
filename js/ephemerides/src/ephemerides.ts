@@ -100,7 +100,8 @@ export class Ephemerides {
    * @returns The speed of light in m/s.
    */
   get clight(): number {
-    return this.series?.clight ?? 299792458;
+    const seriesClight = this.series?.clight;
+    return seriesClight ? seriesClight * 1000 : 299792458;
   }
 
   /**

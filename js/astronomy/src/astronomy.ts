@@ -31,6 +31,8 @@ export class Astronomy {
 
   private clightkmday: number;
 
+  private dayseconds: number;
+
   private ephem: Ephemerides;
 
   /**
@@ -38,9 +40,10 @@ export class Astronomy {
    * @param ephem - The implementation of JPL Development Ephemerides to use.
    */
   constructor(ephem: Ephemerides) {
+    this.dayseconds = 86400;
     this.ephem = ephem;
-    this.clight = ephem.clight;
-    this.clightkmday = 86.4 * this.clight;
+    this.clight = ephem.clight / 1000;
+    this.clightkmday = this.dayseconds * this.clight;
   }
 
   /**
@@ -57,13 +60,13 @@ export class Astronomy {
   ): number[] {
     const p1mag = TSOFA.jauPm(targetPosition);
     const vemag = TSOFA.jauPm(earthVelocity);
-    const beta = (vemag * 1000) / this.clight;
+    const beta = vemag / this.clight;
     const dot = TSOFA.jauPdp(targetPosition, earthVelocity);
 
     const cosd = dot / (p1mag * vemag);
     const gammai = Math.sqrt(1.0 - beta * beta);
     const p = beta * cosd;
-    const q = ((1.0 + p / (1.0 + gammai)) * p1mag * 1000) / this.clight;
+    const q = ((1.0 + p / (1.0 + gammai)) * p1mag) / this.clight;
     const r = 1.0 + p;
 
     return TSOFA.jauSxp(
@@ -91,9 +94,6 @@ export class Astronomy {
     );
 
     return new Place(targetPosition.concat(target.velocity));
-
-    // const abberation = this.getAbberation(target.position, earth.velocity);
-    // return new Place(TSOFA.jauPpp(target.position, abberation).concat(target.velocity))
   }
 
   /**
@@ -149,7 +149,9 @@ export class Astronomy {
   async getEphemeris(body: Ephem, julianDate: JulianDate): Promise<Place> {
     const place = await this.ephem.getEphemeris(body, julianDate);
     return new Place(
-      place.slice(0, 3).concat(TSOFA.jauSxp(1 / 86400, place.slice(3)))
+      place
+        .slice(0, 3)
+        .concat(TSOFA.jauSxp(1 / this.dayseconds, place.slice(3)))
     );
   }
 
