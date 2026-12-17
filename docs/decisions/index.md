@@ -17,6 +17,7 @@ General information about architectural decision records is available at <https:
 * [ADR-0006](0006-use-vite-as-bundler-for-libraries.md) - Use Vite as bundler for libraries
 * [ADR-0007](0007-use-vitest-as-test-framework-for-libraries.md) - Use Vitest as test framework for libraries
 * [ADR-0008](0008-use-coverage-and-mutation-testing.md) - Use coverage and mutation testing
+* [ADR-0011](0011-use-novas-for-apparent-positions.md) - Use NOVAS for apparent positions
 
 <!-- adrlogstop -->
 
