@@ -9,15 +9,21 @@ SuperNOVAS (with the CALCEPH ephemeris plugin) as the reference.
 `body` is a NOVAS planet name (Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune,
 Pluto, Sun, Moon) or number. `jd` is the julian date in TDB.
 
-  geometric            target's barycentric position minus Earth's
-  astrometric          the same after iterating light-time (|r|/c)
-  apparent (no defl.)  astrometric + stellar aberration
-  apparent             astrometric + gravitational deflection by the Sun + aberration
+Each row is the body's ICRS position (km) and velocity (km/s) relative to the geocenter,
+as SuperNOVAS gives it:
 
-Each row prints the ICRF position (km) and velocity (km/s): geometric, astrometric,
-apparent without gravitational deflection (aberration only), and apparent with the
-deflection. The velocities for the two apparent rows are the astrometric velocities --
-aberration and deflection change the direction of the light, not the body's motion.
+  geometric            ephemeris states of the body minus the Earth (no light-time)
+  astrometric          place_icrs()  -- antedated for light-time, no aberration or deflection
+  apparent (no defl.)  astrometric + aberration()
+  apparent             place_gcrs()  -- light-time, gravitational deflection by the Sun,
+                       Jupiter and Saturn, and aberration
+
+Velocities: the geometric row uses the ephemeris velocities; the other rows print the
+astrometric velocity (the body's velocity at the light-time antedated epoch, from
+light_time2(), minus the Earth's) -- aberration and deflection bend the light, not the
+body's motion.  The input JD is TDB; SuperNOVAS's place functions take TT, converted
+with novas_set_split_time()/novas_get_time().
+
 The AU and the speed of light are read from the ephemeris file's comment area (AU
 1.495978707e8 km, CLIGHT 2.99792458e5 km/s for DE440/DE441), not hard-coded.
 
@@ -44,10 +50,26 @@ BODIES = {
     "Mercury": 1, "Venus": 2, "Earth": 3, "Mars": 4, "Jupiter": 5, "Saturn": 6,
     "Uranus": 7, "Neptune": 8, "Pluto": 9, "Sun": 10, "Moon": 11,
 }
-EARTH, SUN = BODIES["Earth"], BODIES["Sun"]
+EARTH = BODIES["Earth"]
+
+# enums in novas.h: novas_timescale, novas_reference_system, novas_accuracy
+NOVAS_TDB, NOVAS_TT = 1, 3
+NOVAS_ICRS = 3
+NOVAS_FULL_ACCURACY = 0
 
 D = ctypes.c_double
 V3 = D * 3
+
+
+class TimeSpec(ctypes.Structure):
+    """struct novas_timespec"""
+    _fields_ = [("ijd_tt", ctypes.c_long), ("fjd_tt", D), ("tt2tdb", D),
+                ("ut1_to_tt", D), ("dut1", D)]
+
+
+class SkyPos(ctypes.Structure):
+    """struct novas_sky_pos"""
+    _fields_ = [("r_hat", V3), ("ra", D), ("dec", D), ("dis", D), ("rv", D)]
 
 
 def load_library(*names):
@@ -73,8 +95,16 @@ def load_supernovas():
     ]
     lib.ephemeris.restype = ctypes.c_short
     vec = ctypes.POINTER(D)
-    lib.grav_vec.argtypes = [vec, vec, vec, D, vec]
-    lib.grav_vec.restype = ctypes.c_int
+    lib.novas_set_split_time.argtypes = [
+        ctypes.c_int, ctypes.c_long, D, ctypes.c_int, D, ctypes.POINTER(TimeSpec),
+    ]
+    lib.novas_set_split_time.restype = ctypes.c_int
+    lib.novas_get_time.argtypes = [ctypes.POINTER(TimeSpec), ctypes.c_int]
+    lib.novas_get_time.restype = D
+    lib.place_icrs.argtypes = [D, ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(SkyPos)]
+    lib.place_icrs.restype = ctypes.c_short
+    lib.place_gcrs.argtypes = [D, ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(SkyPos)]
+    lib.place_gcrs.restype = ctypes.c_short
     lib.aberration.argtypes = [vec, vec, D, vec]
     lib.aberration.restype = ctypes.c_int
     lib.light_time2.argtypes = [
@@ -115,15 +145,19 @@ def constants_from_bsp(bsp):
     return out["AU"], out["CLIGHT"]
 
 
-def body_state(sn, body_id, jd):
-    """Barycentric position (AU) from the ephemeris."""
+def planet_object(sn, body_id):
     obj = ctypes.create_string_buffer(4096)
     if sn.make_planet(body_id, obj) != 0:
         sys.exit("make_planet(%d) failed" % body_id)
+    return obj
+
+
+def body_state(sn, body_id, jd):
+    """Barycentric position and velocity (AU, AU/day) from the ephemeris."""
     high = math.floor(jd)
     jd2 = (D * 2)(high, jd - high)
     pos, vel = V3(), V3()
-    rc = sn.ephemeris(jd2, obj, 0, 0, pos, vel)  # NOVAS_BARYCENTER, full accuracy
+    rc = sn.ephemeris(jd2, planet_object(sn, body_id), 0, 0, pos, vel)  # NOVAS_BARYCENTER, full accuracy
     if rc != 0:
         sys.exit("ephemeris(body %d, jd %.6f) returned %d" % (body_id, jd, rc))
     return tuple(pos), tuple(vel)
@@ -133,10 +167,6 @@ def sub(a, b):
     return tuple(x - y for x, y in zip(a, b))
 
 
-def norm(a):
-    return math.sqrt(sum(x * x for x in a))
-
-
 def corrected(sn, fn, *args):
     out = V3()
     if fn(*args, out) != 0:
@@ -144,32 +174,56 @@ def corrected(sn, fn, *args):
     return tuple(out)
 
 
+def jd_tt(sn, jd):
+    """TT Julian date for a TDB Julian date, via SuperNOVAS's timescale conversion."""
+    ts = TimeSpec()
+    ijd = math.floor(jd)
+    if sn.novas_set_split_time(NOVAS_TDB, ijd, jd - ijd, 0, 0.0, ctypes.byref(ts)) != 0:
+        sys.exit("novas_set_split_time failed")
+    return sn.novas_get_time(ctypes.byref(ts), NOVAS_TT)
+
+
+def sky_vector(sky):
+    """The position vector (AU) from a sky_pos: its unit vector times its distance."""
+    return tuple(sky.r_hat[i] * sky.dis for i in range(3))
+
+
 def positions(sn, body_id, jd):
     epos, evel = body_state(sn, EARTH, jd)
-    spos, _ = body_state(sn, SUN, jd)
     tpos, tvel = body_state(sn, body_id, jd)
 
     geometric = sub(tpos, epos)
     geometric_vel = sub(tvel, evel)
 
-    # Astrometric place: SuperNOVAS iterates light-time itself, keeping the date split into
-    # whole days and fraction (light_time2 also returns the body's velocity at that epoch).
-    obj = ctypes.create_string_buffer(4096)
-    if sn.make_planet(body_id, obj) != 0:
-        sys.exit("make_planet(%d) failed" % body_id)
-    astrometric = V3()
-    v_ssb = V3()
-    tlight = D()
-    rc = sn.light_time2(jd, obj, V3(*epos), 0.0, 0, astrometric, v_ssb, ctypes.byref(tlight))
-    if rc != 0:
-        sys.exit("light_time2 returned %d" % rc)
-    astrometric = tuple(astrometric)
-    astrometric_vel = sub(tuple(v_ssb), evel)
+    obj = planet_object(sn, body_id)
+    tt = jd_tt(sn, jd)
+
+    # SuperNOVAS's own geocentric places: ICRS is the astrometric one (light-time, nothing
+    # else); GCRS is the apparent one (aberration and deflection by the Sun, Jupiter, Saturn).
+    icrs = SkyPos()
+    if sn.place_icrs(tt, obj, NOVAS_FULL_ACCURACY, ctypes.byref(icrs)) != 0:
+        sys.exit("place_icrs failed")
+    astrometric = sky_vector(icrs)
+
+    gcrs = SkyPos()
+    if sn.place_gcrs(tt, obj, NOVAS_FULL_ACCURACY, ctypes.byref(gcrs)) != 0:
+        sys.exit("place_gcrs failed")
+    apparent = sky_vector(gcrs)
 
     apparent_no_deflection = corrected(sn, sn.aberration, V3(*astrometric), V3(*evel), 0.0)
-    # grav_vec(pos_src, pos_obs, pos_body, rmass): deflection by the Sun, rmass in solar masses
-    deflected = corrected(sn, sn.grav_vec, V3(*astrometric), V3(*epos), V3(*spos), 1.0)
-    apparent = corrected(sn, sn.aberration, V3(*deflected), V3(*evel), 0.0)
+
+    # Velocity: the body's velocity at the light-time antedated epoch (light_time2) minus the
+    # Earth's.  (SuperNOVAS 1.9's novas_geom_posvel() returns it too, but 1.3, which Debian
+    # trixie ships, had a bug returning it w.r.t. the SSB instead --- issue #305.)
+    lt_pos = V3()
+    v_ssb = V3()
+    tlight = D()
+    rc = sn.light_time2(jd, obj, V3(*epos), 0.0, NOVAS_FULL_ACCURACY, lt_pos, v_ssb,
+                        ctypes.byref(tlight))
+    if rc != 0:
+        sys.exit("light_time2 returned %d" % rc)
+    astrometric_vel = sub(tuple(v_ssb), evel)
+
     return (
         (geometric, geometric_vel),
         (astrometric, astrometric_vel),
