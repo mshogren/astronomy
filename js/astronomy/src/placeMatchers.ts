@@ -110,21 +110,12 @@ expect.extend({
 });
 
 declare module 'vitest' {
-  interface Assertion {
+  interface Matchers<R> {
     /**
      * Asserts that a {@link Place} matches another within an absolute tolerance, comparing
      * position in km and, when given, velocity in km/s. Differences are reported in km and in
      * ulp, so a failure shows whether it is arithmetic or a real disagreement. See ADR-0010.
      */
-    toBeCloseToPlace(
-      expected: Place,
-      tolerance?: number | PlaceTolerance
-    ): void;
-  }
-  interface AsymmetricMatchersContaining {
-    toBeCloseToPlace(
-      expected: Place,
-      tolerance?: number | PlaceTolerance
-    ): void;
+    toBeCloseToPlace(expected: Place, tolerance?: number | PlaceTolerance): R;
   }
 }
