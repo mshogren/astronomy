@@ -77,6 +77,10 @@ def load_supernovas():
     lib.grav_vec.restype = ctypes.c_int
     lib.aberration.argtypes = [vec, vec, D, vec]
     lib.aberration.restype = ctypes.c_int
+    lib.light_time2.argtypes = [
+        D, ctypes.c_void_p, vec, D, ctypes.c_int, vec, vec, ctypes.POINTER(D),
+    ]
+    lib.light_time2.restype = ctypes.c_int
     return lib
 
 
@@ -140,7 +144,7 @@ def corrected(sn, fn, *args):
     return tuple(out)
 
 
-def positions(sn, body_id, jd, c_au_day):
+def positions(sn, body_id, jd):
     epos, evel = body_state(sn, EARTH, jd)
     spos, _ = body_state(sn, SUN, jd)
     tpos, tvel = body_state(sn, body_id, jd)
@@ -148,19 +152,19 @@ def positions(sn, body_id, jd, c_au_day):
     geometric = sub(tpos, epos)
     geometric_vel = sub(tvel, evel)
 
-    # light-time: evaluate the target at jd - |geocentric|/c until it settles
-    astrometric = geometric
-    tpos_lt, tvel_lt = tpos, tvel
-    for _ in range(8):
-        lt = norm(astrometric) / c_au_day
-        tp, tv = body_state(sn, body_id, jd - lt)
-        nxt = sub(tp, epos)
-        tpos_lt, tvel_lt = tp, tv
-        if norm(sub(nxt, astrometric)) < 1e-17:
-            astrometric = nxt
-            break
-        astrometric = nxt
-    astrometric_vel = sub(tvel_lt, evel)
+    # Astrometric place: SuperNOVAS iterates light-time itself, keeping the date split into
+    # whole days and fraction (light_time2 also returns the body's velocity at that epoch).
+    obj = ctypes.create_string_buffer(4096)
+    if sn.make_planet(body_id, obj) != 0:
+        sys.exit("make_planet(%d) failed" % body_id)
+    astrometric = V3()
+    v_ssb = V3()
+    tlight = D()
+    rc = sn.light_time2(jd, obj, V3(*epos), 0.0, 0, astrometric, v_ssb, ctypes.byref(tlight))
+    if rc != 0:
+        sys.exit("light_time2 returned %d" % rc)
+    astrometric = tuple(astrometric)
+    astrometric_vel = sub(tuple(v_ssb), evel)
 
     apparent_no_deflection = corrected(sn, sn.aberration, V3(*astrometric), V3(*evel), 0.0)
     # grav_vec(pos_src, pos_obs, pos_body, rmass): deflection by the Sun, rmass in solar masses
@@ -196,10 +200,9 @@ def main():
     sn = load_supernovas()
     open_ephemeris(bsp)
     au, clight = constants_from_bsp(bsp)
-    c_au_day = clight * 86400.0 / au
     kms = au / 86400.0
 
-    rows = positions(sn, body_id, jd, c_au_day)
+    rows = positions(sn, body_id, jd)
 
     print("ephemeris %s   AU = %.6f km   CLIGHT = %.3f km/s (from the file)   %s   JD %.6f TDB"
           % (bsp, au, clight, body_name, jd))
