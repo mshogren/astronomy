@@ -33,7 +33,17 @@ export class Astronomy {
 
   private dayseconds: number;
 
+  /**
+   * Factor for the deflection formula: turns a gravitational parameter in AU^3/day^2 and a
+   * separation in km into the dimensionless fac1 of NOVAS grav_vec() (2*GM/c^2, with the
+   * unit conversion included), computed once for the ephemeris.
+   */
+  private deflectionFactor: number;
+
   private ephem: Ephemerides;
+
+  /** Below this separation (1e-6 AU) no deflection is applied. */
+  private minDeflectDistance: number;
 
   /**
    * Initializes a new instance of the Ephemerides class.
@@ -44,6 +54,9 @@ export class Astronomy {
     this.ephem = ephem;
     this.clight = ephem.clight / 1000;
     this.clightkmday = this.dayseconds * this.clight;
+    this.deflectionFactor =
+      (2.0 * ephem.au ** 3) / (this.dayseconds ** 2 * this.clight ** 2);
+    this.minDeflectDistance = ephem.au * 1e-6;
   }
 
   /**
@@ -88,8 +101,38 @@ export class Astronomy {
     const earth = await this.getEphemeris(Ephem.Earth, julianDate);
     const target = await this.getAstrometricPlace(body, julianDate);
 
+    // Gravitational deflection of light, applied to the light-time corrected position and
+    // before aberration, as NOVAS does in app_pos(): the Sun, Jupiter and Saturn, in
+    // light-arrival order (furthest along the line of sight first, as in grav_planets()).
+    const deflectors = await Promise.all(
+      [Ephem.Sun, Ephem.Jupiter, Ephem.Saturn].map(async (deflector) => {
+        const [place, gm] = await Promise.all([
+          this.getEphemeris(deflector, julianDate),
+          this.ephem.getGravitationalParameter(deflector),
+        ]);
+        const relative = TSOFA.jauPmp(place.position, earth.position);
+        return {
+          gm,
+          place,
+          distance:
+            TSOFA.jauPdp(target.position, relative) / TSOFA.jauPm(relative),
+        };
+      })
+    );
+    deflectors.sort((a, b) => b.distance - a.distance);
+
+    let deflected = target.position;
+    for (const { gm, place } of deflectors) {
+      deflected = this.getDeflectedPosition(
+        deflected,
+        earth.position,
+        place.position,
+        gm
+      );
+    }
+
     const targetPosition = this.getAbberationCorrectedPosition(
-      target.position,
+      deflected,
       earth.velocity
     );
 
@@ -138,6 +181,55 @@ export class Astronomy {
     }
 
     return this.getAstrometricPlace(body, newDate, julianDate, originalDate);
+  }
+
+  /**
+   * Correct a position for the gravitational deflection of light by a gravitating body.
+   * This is a port of the method used by NOVAS (`grav_vec`), after Murray (1981), MNRAS 195, 639,
+   * and the formulae in section B of the Astronomical Almanac.
+   * @param targetPosition - The position of the target relative to the observer, in km.
+   * @param observerPosition - The barycentric position of the observer, in km.
+   * @param bodyPosition - The barycentric position of the gravitating body, in km.
+   * @param gm - The gravitational parameter of the gravitating body, in AU^3/day^2.
+   * @returns The deflected position, in km.
+   */
+  getDeflectedPosition(
+    targetPosition: number[],
+    observerPosition: number[],
+    bodyPosition: number[],
+    gm: number
+  ): number[] {
+    // Vector from the gravitating body to the observer, and from it to the target.
+    const pe = TSOFA.jauPmp(observerPosition, bodyPosition);
+    const pq = TSOFA.jauPpp(pe, targetPosition);
+
+    const pmag = TSOFA.jauPm(targetPosition);
+    const emag = TSOFA.jauPm(pe);
+    const qmag = TSOFA.jauPm(pq);
+
+    // The gravitating body is the observer or the target: nothing to deflect.
+    if (emag < this.minDeflectDistance || qmag < this.minDeflectDistance) {
+      return targetPosition.slice();
+    }
+
+    const phat = TSOFA.jauSxp(1 / pmag, targetPosition);
+    const ehat = TSOFA.jauSxp(1 / emag, pe);
+    const qhat = TSOFA.jauSxp(1 / qmag, pq);
+
+    const edotp = TSOFA.jauPdp(ehat, phat);
+    const pdotq = TSOFA.jauPdp(phat, qhat);
+    const qdote = TSOFA.jauPdp(qhat, ehat);
+
+    const fac1 = (gm * this.deflectionFactor) / emag;
+    const fac2 = 1.0 + qdote;
+
+    return TSOFA.jauPpp(
+      targetPosition,
+      TSOFA.jauSxp(
+        (pmag * fac1) / fac2,
+        TSOFA.jauPmp(TSOFA.jauSxp(pdotq, ehat), TSOFA.jauSxp(edotp, qhat))
+      )
+    );
   }
 
   /**

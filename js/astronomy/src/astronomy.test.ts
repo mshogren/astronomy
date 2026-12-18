@@ -78,28 +78,19 @@ describe(`getAstrometricPlace`, () => {
 describe(`getApparentPlace`, () => {
   const systemUnderTest = new Astronomy(ephem);
 
-  // NASA/JPL Horizons API returns
-  // X = 9.318204236243196E+07 Y =-8.914783724009950E+07 Z =-4.405536480283658E+07
-  // VX= 1.469522656587233E+01 VY= 2.751758092507149E+01 VZ= 1.337627507102714E+01
-  // https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=%272%27&OBJ_DATA=%27YES%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&CENTER=%27@399%27&START_TIME=%27JD2448976.5%27&STOP_TIME=%27JD2448976.6%27&STEP_SIZE=%2712%20HOURS%27&VEC_TABLE=%273%27&REF_SYSTEM=%27ICRF%27&REF_PLANE=%27FRAME%27&VEC_CORR=%27LT%2BS%27&CAL_TYPE=%27M%27&OUT_UNITS=%27KM-S%27&VEC_LABELS=%27YES%27&VEC_DELTA_T=%27NO%27
-  //
-  // SuperNOVAS (using python3 scripts/supernovas_positions.py de441.bsp Venus 2448976.5) returns
-  // 93182042.362414032 -89147837.240114585 -44055364.802844077
+  // Horizons LT+S does not include gravitational deflection (X = 9.318204236243196E+07 ...), so the
+  // reference here is SuperNOVAS, which applies deflection by the Sun, Jupiter and Saturn:
+  // python3 scripts/supernovas_positions.py de441.bsp Venus 2448976.5
+  // 93182043.565129697 -89147836.177918985 -44055364.408361703
   // 14.695226565872 27.517580925071 13.376275071027
   it(`gets the apparent place for Venus on December 20, 1992`, async () => {
     const actual = await systemUnderTest.getApparentPlace(
       Ephem.Venus,
       new JulianDate(2448976, 0.5)
     );
-    expect(actual).toEqual(
-      new Place([
-        93182042.36241399, -89147837.24011457, -44055364.80284409,
-        14.695226565872332, 27.517580925071492, 13.37627507102714,
-      ])
-    );
     expect(actual).toBeCloseToPlace(
       new Place([
-        93182042.362414032, -89147837.240114585, -44055364.802844077,
+        93182043.565129697, -89147836.177918985, -44055364.408361703,
         14.695226565872, 27.517580925071, 13.376275071027,
       ]),
       5e-8
