@@ -59,11 +59,25 @@ jobs:
       - name: install dependencies
         run: npm -w js/astronomy ci
         
-      - name: test
-        run: npm -w js/astronomy run test -- --run
+      - name: test with coverage
+        run: npm -w js/astronomy run test:coverage
+
+      - name: upload coverage to Codecov
+        # Token required because the branch is protected; fail_ci_if_error keeps a
+        # Codecov hiccup from failing the build.
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: js/astronomy/coverage/lcov.info
+          flags: astronomy
+          fail_ci_if_error: false
 
       - name: test:browser
         run: npm -w js/astronomy run test:browser
+
+      - name: mutation testing
+        # Report only: Stryker's break threshold is null, so the score never fails the build.
+        run: npm -w js/astronomy run mutation
 
       - name: compile
         run: npm -w js/astronomy run build

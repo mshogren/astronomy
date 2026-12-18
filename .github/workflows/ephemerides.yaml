@@ -53,11 +53,25 @@ jobs:
       - name: install dependencies
         run: npm -w js/ephemerides ci
 
-      - name: test
-        run: npm -w js/ephemerides run test -- --run
+      - name: test with coverage
+        run: npm -w js/ephemerides run test:coverage
+
+      - name: upload coverage to Codecov
+        # Token required because the branch is protected; fail_ci_if_error keeps a
+        # Codecov hiccup from failing the build.
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: js/ephemerides/coverage/lcov.info
+          flags: ephemerides
+          fail_ci_if_error: false
 
       - name: test:browser
         run: npm -w js/ephemerides run test:browser
+
+      - name: mutation testing
+        # Report only: Stryker's break threshold is null, so the score never fails the build.
+        run: npm -w js/ephemerides run mutation
 
       - name: compile
         run: npm -w js/ephemerides run build

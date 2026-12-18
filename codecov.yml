@@ -1,0 +1,48 @@
+# Codecov configuration for astronomy.
+#
+# The gate is a delta check rather than a stored coverage floor: a PR is compared with its base
+# commit and fails if coverage drops, and changed lines must be mostly covered.
+#
+#   project status: target: auto, threshold: 0%  — any negative change fails.
+#   patch status:   target: 80% on lines the PR itself changed.
+#
+# astronomy and ephemerides are separate uploads with flags because their workflows are
+# path-filtered: a PR touching only js/astronomy/** never runs the ephemerides tests.
+# carryforward keeps the last known value for the flag that did not run, so the project status
+# compares like with like instead of reporting the missing half as 0%.
+
+coverage:
+  status:
+    project:
+      default:
+        target: auto
+        threshold: 0%
+        base: auto
+      astronomy:
+        target: auto
+        threshold: 0%
+        flags:
+          - astronomy
+      ephemerides:
+        target: auto
+        threshold: 0%
+        flags:
+          - ephemerides
+    patch:
+      default:
+        target: 80%
+        threshold: 0%
+
+flag_management:
+  default_rules:
+    carryforward: true
+
+comment:
+  layout: "diff, flags, files"
+  behavior: default
+  require_changes: false
+
+ignore:
+  - "js/*/src/**/*.test.ts"
+  - "js/astronomy/src/placeMatchers.ts"
+  - "js/ephemerides/src/JPLDETests/**"

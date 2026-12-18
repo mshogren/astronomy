@@ -29,6 +29,19 @@ export default defineConfig(({ mode }) => {
         ],
       },
       globals: true,
+      // Report only: thresholds are left empty until the baseline is understood (ADR-0008).
+      coverage: {
+        provider: 'v8',
+        // The include list is the denominator: without it, files no test imports are absent
+        // rather than uncovered.
+        include: ['src/**/*.ts'],
+        exclude: ['src/**/*.test.ts', 'src/JPLDETests/**'],
+        reporter: ['text-summary', 'html', 'json-summary', 'lcov'],
+        thresholds: {},
+      },
+      // Under GitHub Actions vitest's default reporter adds a job-summary block on every run,
+      // which under Stryker's many runs would pile up; use a quiet reporter in CI only.
+      ...(process.env.GITHUB_ACTIONS ? { reporters: ['dot'] } : {}),
       threads: {
         singleThread: true,
       },

@@ -11,11 +11,13 @@
     "postdev": "npm run stop_http",
     "build": "tsc && vite build",
     "test": "vitest --exclude '**/browser.test.ts'",
+    "test:coverage": "npm run test -- --run --coverage",
     "pretest:browser": "npm run start_http",
     "test:browser": "vitest --run --browser.enabled browser.test.ts",
     "posttest:browser": "npm run stop_http",
     "test:precommit": "npm run test -- --run && npm run test:browser",
-    "build:precommit": "typedoc && git add docs"
+    "build:precommit": "typedoc && git add docs",
+    "mutation": "stryker run"
   },
   "repository": {
     "type": "git",
@@ -43,10 +45,13 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@microsoft/api-extractor": "7.61.1",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
     "@tsastronomy/ephemerides": "^1.2.0",
     "@typescript-eslint/parser": "8.76.0",
     "@vitest/browser": "5.1.2",
     "@vitest/browser-webdriverio": "5.0.0",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
     "eslint-import-resolver-typescript": "4.4.6",
