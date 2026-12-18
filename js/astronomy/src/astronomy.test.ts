@@ -75,6 +75,29 @@ describe(`getAstrometricPlace`, () => {
   });
 });
 
+describe(`getAbberationCorrectedPositionFirstOrder`, () => {
+  const systemUnderTest = new Astronomy(ephem);
+
+  it(`applies only the dominant (first-order) term of stellar aberration`, async () => {
+    const date = new JulianDate(2448976, 0.5);
+    const astrometric = await systemUnderTest.getAstrometricPlace(
+      Ephem.Venus,
+      date
+    );
+    const earth = await systemUnderTest.getEphemeris(Ephem.Earth, date);
+    const actual = systemUnderTest.getAbberationCorrectedPositionFirstOrder(
+      astrometric.position,
+      earth.velocity
+    );
+    const expected = [
+      93182042.85797593, -89147837.258750454, -44055364.811403513,
+    ];
+    for (let i = 0; i < expected.length; i++) {
+      expect(actual[i]).toBeCloseTo(expected[i], 6);
+    }
+  });
+});
+
 describe(`getApparentPlace`, () => {
   const systemUnderTest = new Astronomy(ephem);
 

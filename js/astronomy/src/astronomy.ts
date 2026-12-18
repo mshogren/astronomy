@@ -79,6 +79,29 @@ export class Astronomy {
   }
 
   /**
+   * Calculate the aberration corrected position of a target using only the dominant,
+   * first-order term of stellar aberration: the component of the observer's velocity
+   * perpendicular to the line of sight, scaled by the speed of light. The full relativistic
+   * expression is in getAbberationCorrectedPosition().
+   * @param targetPosition - The position of the target to find the abberation for.
+   * @param earthVelocity - The velocity of earth (the observer).
+   * @returns An array of position coordinates.
+   */
+  getAbberationCorrectedPositionFirstOrder(
+    targetPosition: number[],
+    earthVelocity: number[]
+  ): number[] {
+    const pmag = TSOFA.jauPm(targetPosition);
+    const phat = TSOFA.jauSxp(1 / pmag, targetPosition);
+    const vdotp = TSOFA.jauPdp(earthVelocity, phat);
+    const transverse = TSOFA.jauPmp(earthVelocity, TSOFA.jauSxp(vdotp, phat));
+    return TSOFA.jauPpp(
+      targetPosition,
+      TSOFA.jauSxp(pmag / this.clight, transverse)
+    );
+  }
+
+  /**
    * Calculate the geocentric position of a solar system body corrected for light-time and abberation.
    * @param body - A target to calculate the position for.
    * @param julianDate - A julian date to calculate the position for.
