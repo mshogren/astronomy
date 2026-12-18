@@ -23,3 +23,4 @@ The calculations provided should closely agree with the data provided by the
 
 - [Astronomy](classes/Astronomy.md)
 - [Place](classes/Place.md)
+- [RiseTransitSet](classes/RiseTransitSet.md)
