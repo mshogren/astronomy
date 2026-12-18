@@ -17,8 +17,8 @@ Options:
                     of the body on the horizon)
   --no-refraction   geometric rise/set; default is optical refraction in a standard
                     atmosphere (SuperNOVAS `novas_standard_refraction`)
-  --tz HOURS        also print the times in a whole/half-hour UTC offset (e.g. -7 for
-                    Edmonton in summer, -6 in winter); default none
+  --tz HOURS        also print the times in a whole/half-hour UTC offset (e.g. -6 for
+                    Edmonton); default none
 
 Each event is the first crossing after `date` within 24 hours -- SuperNOVAS's own window
 -- returned as a UTC Julian date. `nan` means the body does not cross that elevation
@@ -31,7 +31,7 @@ On Debian trixie or later the libraries come from apt:
     python3 scripts/supernovas_rise_set.py de441.bsp Venus 2026-12-17 53.55 -113.47
 
     # the Sun's upper limb: the conventional -0.833 deg already includes refraction, so
-    # pair it with --no-refraction (or use --el 0.267 with the default refraction)
+    # pair it with --no-refraction (or use --el -0.267 with the default refraction)
     python3 scripts/supernovas_rise_set.py de441.bsp Sun 2026-12-17 53.55 -113.47 --el -0.833 --no-refraction
 
     # smaller file for a quick try (32 MB):
@@ -162,7 +162,7 @@ def main():
     parser.add_argument("--height", type=float, default=0.0, help="height above sea level, m (default 0)")
     parser.add_argument("--el", type=float, default=0.0,
                         help="elevation threshold for rise/set, deg (default 0; Sun upper limb: "
-                             "--el -0.833 --no-refraction, or --el 0.267 with refraction)")
+                             "--el -0.833 --no-refraction, or --el -0.267 with refraction)")
     parser.add_argument("--no-refraction", action="store_true",
                         help="geometric crossing, no atmospheric refraction")
     parser.add_argument("--tz", type=float, default=None,
