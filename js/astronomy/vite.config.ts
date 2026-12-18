@@ -28,11 +28,16 @@ export default defineConfig(({ mode }) => {
             lintCommand: 'eslint "./src/**/*.{ts,tsx}"',
           },
         }),
-      dts({ bundleTypes: true }),
+      // The test-only matcher carries a `declare module 'vitest'` augmentation; keep it out of
+      // the published declarations (like the ephemerides package's JPLDETests helpers).
+      dts({ bundleTypes: true, exclude: ['src/placeMatchers.ts'] }),
     ],
     resolve: {
       alias: {
-        ephemerides: resolve(import.meta.dirname, '../ephemerides/src/ephemerides.ts'),
+        ephemerides: resolve(
+          import.meta.dirname,
+          '../ephemerides/src/ephemerides.ts'
+        ),
       },
     },
   } as UserConfig;
