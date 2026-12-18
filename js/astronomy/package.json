@@ -10,8 +10,11 @@
     "dev": "vite",
     "postdev": "npm run stop_http",
     "build": "tsc && vite build",
-    "test": "vitest",
-    "test:precommit": "npm run test -- --run",
+    "test": "vitest --exclude '**/browser.test.ts'",
+    "pretest:browser": "npm run start_http",
+    "test:browser": "vitest --run --browser.enabled browser.test.ts",
+    "posttest:browser": "npm run stop_http",
+    "test:precommit": "npm run test -- --run && npm run test:browser",
     "build:precommit": "typedoc && git add docs"
   },
   "repository": {

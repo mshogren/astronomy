@@ -2,6 +2,7 @@
 import { builtinModules } from 'module';
 import { resolve } from 'path';
 import { defineConfig, UserConfig } from 'vite';
+import { webdriverio } from '@vitest/browser-webdriverio';
 import checker from 'vite-plugin-checker';
 import dts from 'unplugin-dts/vite';
 
@@ -18,7 +19,19 @@ export default defineConfig(({ mode }) => {
       },
     },
     test: {
+      browser: {
+        provider: webdriverio(),
+        headless: true,
+        instances: [
+          {
+            browser: 'chrome',
+          },
+        ],
+      },
       globals: true,
+      threads: {
+        singleThread: true,
+      },
     },
     plugins: [
       mode !== 'test' &&
