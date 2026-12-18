@@ -47,14 +47,14 @@ export class Astronomy {
   }
 
   /**
-   * Calculate the abberation corrected position of a target.
+   * Calculate the aberration corrected position of a target.
    * This implementation follows the method used by the
    * [Naval Observatory Vector Astronomy Software (NOVAS)](https://aa.usno.navy.mil/downloads/novas/NOVAS_C3.1_Guide.pdf).
-   * @param targetPosition - The position of the target to find the abberation for.
+   * @param targetPosition - The position of the target to find the aberration for.
    * @param earthVelocity - The velocity of earth (the observer).
    * @returns An array of position coordinates.
    */
-  getAbberationCorrectedPosition(
+  getAberrationCorrectedPosition(
     targetPosition: number[],
     earthVelocity: number[]
   ): number[] {
@@ -79,7 +79,7 @@ export class Astronomy {
   }
 
   /**
-   * Calculate the geocentric position of a solar system body corrected for light-time and abberation.
+   * Calculate the geocentric position of a solar system body corrected for light-time and aberration.
    * @param body - A target to calculate the position for.
    * @param julianDate - A julian date to calculate the position for.
    * @returns A promise that resolves to a Place.
@@ -88,7 +88,7 @@ export class Astronomy {
     const earth = await this.getEphemeris(Ephem.Earth, julianDate);
     const target = await this.getAstrometricPlace(body, julianDate);
 
-    const targetPosition = this.getAbberationCorrectedPosition(
+    const targetPosition = this.getAberrationCorrectedPosition(
       target.position,
       earth.velocity
     );

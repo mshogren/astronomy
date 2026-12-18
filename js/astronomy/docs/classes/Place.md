@@ -1,8 +1,8 @@
-[**astronomy**](../README.md)
+[**@tsastronomy/astronomy**](../README.md)
 
----
+***
 
-[astronomy](../README.md) / Place
+[@tsastronomy/astronomy](../README.md) / Place
 
 # Class: Place
 
@@ -42,7 +42,7 @@ Defined in: [Place.ts:8](https://github.com/mshogren/astronomy/blob/main/js/astr
 
 The array pf position coordinates.
 
----
+***
 
 ### velocity
 

@@ -1,8 +1,8 @@
-**astronomy**
+**@tsastronomy/astronomy**
 
----
+***
 
-# astronomy
+# @tsastronomy/astronomy
 
 This module is for calculating some phenomena related to solar system bodies.
 It depends on the [ephemerides](https://www.npmjs.com/package/ephemerides) package.
