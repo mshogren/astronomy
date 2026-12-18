@@ -62,6 +62,9 @@ jobs:
       - name: test
         run: npm -w js/astronomy run test -- --run
 
+      - name: test:browser
+        run: npm -w js/astronomy run test:browser
+
       - name: compile
         run: npm -w js/astronomy run build
         
