@@ -61,12 +61,16 @@ Repository-specific notes for anyone — human or agent — working on this repo
   `Astronomy.deflectionFactor`, `minDeflectDistance`) in the constructor rather than per call.
 - `Ephem` numbering is not NOVAS numbering (`Moon = 10`, `Sun = 11`,
   `EarthMoonBarycenter = 13`).
+- `Astronomy.getApparentPlace(body, julianDate, deflectingBodies)` applies gravitational
+  deflection by `deflectingBodies` (default Sun, Jupiter, Saturn) in light-arrival order
+  before aberration; pass `[]` to get the Horizons `LT+S`-comparable no-deflection place.
 - TSOFA (`@tsastro/tsofa`): static constants are lazily initialised by `*_$LI$()`
   accessors — reading `TSOFA.DAYSEC` (or any other constant) directly gives `undefined`
   until an accessor has run. Use TSOFA functions and keep literal constants locally.
   TSOFA vectors are plain arrays with no units.
 - Light-time date arithmetic: keep `JulianDate`'s split `(jd, offset)`; never compute
-  `jd − lt` in a single double (ulp ~40 µs at JD 2.45e6 → ~1 mm). Compare normalised
+  `jd − lt` in a single double (ulp ~40 µs at JD 2.45e6 → ~1.2 m for a body moving at
+  ~30 km/s). Compare normalised
   dates, not raw offsets (the 12-hour-TT infinite recursion).
 - Floating point (ADR-0010): comparisons state an explicit tolerance or ulp budget;
   `toEqual` only for values exact by construction. `toBeCloseToPlace` lives in
@@ -74,8 +78,7 @@ Repository-specific notes for anyone — human or agent — working on this repo
   It is excluded from the published declarations in `vite.config.ts` (`dts.exclude`),
   because its `declare module 'vitest'` augmentation would otherwise leak into the bundle;
   keep test-only helpers out of published artifacts.
-- Public names are stable: `getAbberationCorrectedPosition` is misspelled — keep it.
-  Don't change exported names or units without an ADR.
+- Public names are stable: don't rename exported methods or change units without an ADR.
 
 ## Decisions and reference data
 
