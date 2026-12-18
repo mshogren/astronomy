@@ -19,6 +19,8 @@ export default class Series {
 
   finalFileDate: number = 0;
 
+  header?: Header | null;
+
   id: string;
 
   intervalDuration: number = 0;
@@ -88,6 +90,7 @@ export default class Series {
       seriesUrl,
       series.fileHelper.headerFileName
     );
+    series.header = header;
     series.numberOfCoefficients = header.numberOfCoefficients;
     series.startDate = header.startDate;
     series.finalDate = header.finalDate;

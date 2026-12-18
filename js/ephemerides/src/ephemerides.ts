@@ -168,6 +168,33 @@ export class Ephemerides {
     return series.getPropertiesForItem(ephem as number as ItemName, julianDate);
   }
 
+  /**
+   * The gravitational parameter of a solar-system body from the ephemeris header.
+   * @param body - The solar-system body.
+   * @returns The gravitational parameter of the body in astronomical units cubed per Julian day squared.
+   */
+  async getGravitationalParameter(body: Ephem): Promise<number> {
+    const series = await this.getSeries();
+
+    if (body === Ephem.Sun) {
+      const gms = series.header?.constants.get('GMS');
+      if (!gms) throw new Error(`No GMS constant in the DE${this.id} header`);
+      return gms;
+    }
+
+    if (body === Ephem.Earth || body === Ephem.Moon) {
+      const gmb = series.header?.constants.get('GMB');
+      if (!gmb) throw new Error(`No GMB constant in the DE${this.id} header`);
+      return body === Ephem.Earth
+        ? (gmb * series.emrat) / (1 + series.emrat)
+        : gmb / (1 + series.emrat);
+    }
+
+    const gm = series.header?.constants.get(`GM${body as number}`);
+    if (!gm) throw new Error(`No mass constant for ${Ephem[body] ?? body}`);
+    return gm;
+  }
+
   private async executeTestCase(testCase: TestCase): Promise<TestResult> {
     const series = await this.getSeries();
     const propertyIndex = testCase.index - 1;
