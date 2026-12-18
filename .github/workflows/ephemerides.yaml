@@ -53,11 +53,15 @@ jobs:
       - name: install dependencies
         run: npm -w js/ephemerides ci
 
-      - name: test
-        run: npm -w js/ephemerides run test -- --run
+      - name: test with coverage
+        run: npm -w js/ephemerides run test:coverage
 
       - name: test:browser
         run: npm -w js/ephemerides run test:browser
+
+      - name: mutation testing
+        # Report only: Stryker's break threshold is null, so the score never fails the build.
+        run: npm -w js/ephemerides run mutation
 
       - name: compile
         run: npm -w js/ephemerides run build
