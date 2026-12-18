@@ -1,8 +1,8 @@
-[**astronomy**](../README.md)
+[**@tsastronomy/astronomy**](../README.md)
 
----
+***
 
-[astronomy](../README.md) / Astronomy
+[@tsastronomy/astronomy](../README.md) / Astronomy
 
 # Class: Astronomy
 
@@ -16,7 +16,7 @@ This class implements miscellaneous methods to calculate planetary and solar sys
 
 > **new Astronomy**(`ephem`): `Astronomy`
 
-Defined in: [astronomy.ts:40](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L40)
+Defined in: [astronomy.ts:42](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L42)
 
 Initializes a new instance of the Ephemerides class.
 
@@ -34,35 +34,13 @@ The implementation of JPL Development Ephemerides to use.
 
 ## Methods
 
-### getAbberation()
+### getAberrationCorrectedPosition()
 
-> **getAbberation**(`targetPosition`, `earthVelocity`): `number`[]
+> **getAberrationCorrectedPosition**(`targetPosition`, `earthVelocity`): `number`[]
 
-Defined in: [astronomy.ts:46](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L46)
+Defined in: [astronomy.ts:57](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L57)
 
-#### Parameters
-
-##### targetPosition
-
-`number`[]
-
-##### earthVelocity
-
-`number`[]
-
-#### Returns
-
-`number`[]
-
----
-
-### getAbberationCorrectedPosition()
-
-> **getAbberationCorrectedPosition**(`targetPosition`, `earthVelocity`): `number`[]
-
-Defined in: [astronomy.ts:74](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L74)
-
-Calculate the abberation corrected position of a target.
+Calculate the aberration corrected position of a target.
 This implementation follows the method used by the
 [Naval Observatory Vector Astronomy Software (NOVAS)](https://aa.usno.navy.mil/downloads/novas/NOVAS_C3.1_Guide.pdf).
 
@@ -72,7 +50,7 @@ This implementation follows the method used by the
 
 `number`[]
 
-The position of the target to find the abberation for.
+The position of the target to find the aberration for.
 
 ##### earthVelocity
 
@@ -86,15 +64,15 @@ The velocity of earth (the observer).
 
 An array of position coordinates.
 
----
+***
 
 ### getApparentPlace()
 
 > **getApparentPlace**(`body`, `julianDate`): `Promise`\<[`Place`](Place.md)\>
 
-Defined in: [astronomy.ts:104](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L104)
+Defined in: [astronomy.ts:87](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L87)
 
-Calculate the geocentric position of a solar system body corrected for light-time and abberation.
+Calculate the geocentric position of a solar system body corrected for light-time and aberration.
 
 #### Parameters
 
@@ -116,13 +94,13 @@ A julian date to calculate the position for.
 
 A promise that resolves to a Place.
 
----
+***
 
 ### getAstrometricPlace()
 
 > **getAstrometricPlace**(`body`, `julianDate`, `previousDate?`, `originalDate?`): `Promise`\<[`Place`](Place.md)\>
 
-Defined in: [astronomy.ts:127](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L127)
+Defined in: [astronomy.ts:107](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L107)
 
 Calculate the astrometric position of a solar system body corrected for light-time by interpolating.
 
@@ -158,13 +136,13 @@ The original julian date to calulate the position for.
 
 A promise that resolves to a Place.
 
----
+***
 
 ### getEphemeris()
 
 > **getEphemeris**(`body`, `julianDate`): `Promise`\<[`Place`](Place.md)\>
 
-Defined in: [astronomy.ts:161](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L161)
+Defined in: [astronomy.ts:149](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L149)
 
 Calculate ephemeris for planetary and solar system phenomena.
 
@@ -188,13 +166,13 @@ A julian date to calculate the ephemeris for.
 
 A promise that resolves to a Place.
 
----
+***
 
 ### getGeometricPlace()
 
 > **getGeometricPlace**(`body`, `julianDate`): `Promise`\<[`Place`](Place.md)\>
 
-Defined in: [astronomy.ts:174](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L174)
+Defined in: [astronomy.ts:164](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L164)
 
 Calculate the geometric geocentric position of a solar system body.
 
