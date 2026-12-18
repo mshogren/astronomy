@@ -68,6 +68,19 @@ export enum Ephem {
 
 const zeroes = [0, 0, 0, 0, 0, 0];
 
+// Header constant holding each body's gravitational parameter (GM), in AU^3/day^2.
+const gmKeys: Partial<Record<Ephem, string>> = {
+  [Ephem.Mercury]: 'GM1',
+  [Ephem.Venus]: 'GM2',
+  [Ephem.EarthMoonBarycenter]: 'GMB',
+  [Ephem.Mars]: 'GM4',
+  [Ephem.Jupiter]: 'GM5',
+  [Ephem.Saturn]: 'GM6',
+  [Ephem.Uranus]: 'GM7',
+  [Ephem.Neptune]: 'GM8',
+  [Ephem.Pluto]: 'GM9',
+};
+
 /**
  * This class implements methods to calculate ephemeris for planetary and solar system phenomena.
  */
@@ -166,6 +179,34 @@ export class Ephemerides {
     }
 
     return series.getPropertiesForItem(ephem as number as ItemName, julianDate);
+  }
+
+  /**
+   * The mass of a solar-system body from the gravitational parameters (GM) in the ephemeris
+   * header, relative to the mass of the Sun.
+   * @param body - The solar-system body.
+   * @returns The mass of the body in solar masses.
+   */
+  async getMass(body: Ephem): Promise<number> {
+    const series = await this.getSeries();
+    const gms = series.gm.get('GMS');
+    if (!gms) throw new Error(`No GMS constant in the DE${this.id} header`);
+
+    if (body === Ephem.Sun) return 1.0;
+
+    if (body === Ephem.Earth || body === Ephem.Moon) {
+      const gmb = series.gm.get('GMB');
+      if (!gmb) throw new Error(`No GMB constant in the DE${this.id} header`);
+      const embMass = gmb / gms;
+      return body === Ephem.Earth
+        ? (embMass * series.emrat) / (1 + series.emrat)
+        : embMass / (1 + series.emrat);
+    }
+
+    const key = gmKeys[body];
+    const gm = key ? series.gm.get(key) : undefined;
+    if (!gm) throw new Error(`No mass constant for ${Ephem[body] ?? body}`);
+    return gm / gms;
   }
 
   private async executeTestCase(testCase: TestCase): Promise<TestResult> {

@@ -19,6 +19,8 @@ export default class Series {
 
   finalFileDate: number = 0;
 
+  gm: Map<string, number> = new Map<string, number>();
+
   id: string;
 
   intervalDuration: number = 0;
@@ -97,6 +99,9 @@ export default class Series {
     series.au = header.constants.get('AU') ?? 0;
     series.emrat = header.constants.get('EMRAT') ?? 0;
     series.jdepoc = header.constants.get('JDEPOC') ?? 0;
+    for (const [name, value] of header.constants) {
+      if (/^GM(S|B|[1-9])$/.test(name)) series.gm.set(name, value);
+    }
 
     const numberOfTriplets = header.itemParameters.length / 3;
     Array.from(ItemInitialParameters.entries()).forEach(([key, value], i) => {
