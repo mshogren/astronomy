@@ -19,6 +19,13 @@ General information about architectural decision records is available at <https:
 * [ADR-0008](0008-use-coverage-and-mutation-testing.md) - Use coverage and mutation testing
 * [ADR-0009](0009-use-novas-for-apparent-positions.md) - Use NOVAS for apparent positions
 * [ADR-0010](0010-compare-floating-point-results-with-an-ulp-budget.md) - Compare floating-point results with an ulp budget
+* [ADR-0011](0011-omit-delta-t-in-rise-transit-set.md) - Omit ΔT in rise, transit and set calculations
+* [ADR-0012](0012-use-a-fixed-moon-standard-altitude.md) - Use a fixed standard altitude for the Moon in rise/transit/set
+* [ADR-0013](0013-use-two-fixed-refinement-passes.md) - Use two fixed refinement passes in rise/transit/set
+* [ADR-0014](0014-circumpolar-and-day-normalisation.md) - Circumpolar handling and day normalisation in rise/transit/set
+* [ADR-0015](0015-evaluate-sidereal-time-once-per-day.md) - Evaluate sidereal time once per day and interpolate it linearly
+* [ADR-0016](0016-omit-gravitational-deflection-in-rise-transit-set.md) - Omit gravitational deflection from rise/transit/set apparent positions
+* [ADR-0017](0017-use-iau-2000b-for-rise-transit-set.md) - Use IAU 2000B precession-nutation for rise/transit/set
 
 <!-- adrlogstop -->
 
