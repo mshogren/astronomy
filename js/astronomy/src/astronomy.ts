@@ -20,8 +20,12 @@
 import { Ephemerides, Ephem, JulianDate } from '@tsastronomy/ephemerides';
 import { TSOFA } from '@tsastro/tsofa';
 import { Place } from './Place';
+import { RiseTransitSet } from './RiseTransitSet';
 
-export { Place };
+export { Place, RiseTransitSet };
+
+const TWO_PI = TSOFA.D2PI_$LI$();
+const DEG_TO_RAD = TSOFA.DD2R_$LI$();
 
 /**
  * This class implements miscellaneous methods to calculate planetary and solar system phenomena.
@@ -264,4 +268,158 @@ export class Astronomy {
       )
     );
   }
+  /**
+   * Calculate the times at which a solar system body rises, transits and sets at an observer's
+   * location on the day starting at the given Julian date. The method follows Meeus,
+   * Astronomical Algorithms chapter 15: apparent right ascension and declination are computed
+   * for the previous, current and next day, initial times are estimated from the standard
+   * altitude and hour angle, and the times are then refined twice by interpolating those
+   * coordinates and correcting for the altitude (or hour angle, for transit).
+   * Times of rising and setting are null when the body does not cross the standard altitude
+   * during the day (circumpolar or never rising above it); the transit is always returned.
+   * The Julian date is used for both the body's position and the Earth's rotation (the
+   * difference between TT and UT is not applied).
+   * @param body - A target to calculate the rise, transit and set times for.
+   * @param julianDate - The Julian date at the start of the day (0h UT).
+   * @param latitude - The observer's geodetic latitude in degrees, north positive.
+   * @param longitude - The observer's geodetic longitude in degrees, east positive.
+   * @param standardAltitude - The altitude above which the body is considered to rise and below
+   *   which it sets, in degrees. Defaults to -0.8333 for the Sun, +0.125 for the Moon and
+   *   -0.5667 for other bodies (Meeus).
+   * @returns A promise that resolves to a RiseTransitSet.
+   */
+  async getRiseTransitSet(
+    body: Ephem,
+    julianDate: JulianDate,
+    latitude: number,
+    longitude: number,
+    standardAltitude?: number
+  ): Promise<RiseTransitSet> {
+    const phi = latitude * DEG_TO_RAD;
+    const lambda = longitude * DEG_TO_RAD;
+    const h0 =
+      (standardAltitude ?? this.defaultStandardAltitude(body)) * DEG_TO_RAD;
+
+    // Apparent right ascension and declination, in the true equator and equinox of date,
+    // at 0h of the previous, current and next day (Meeus's interpolation data).
+    const previous = await this.apparentEquatorial(
+      body,
+      new JulianDate(julianDate.jd, julianDate.offset - 1)
+    );
+    const current = await this.apparentEquatorial(body, julianDate);
+    const next = await this.apparentEquatorial(
+      body,
+      new JulianDate(julianDate.jd, julianDate.offset + 1)
+    );
+    const theta0 = TSOFA.jauGst06a(
+      julianDate.jd,
+      julianDate.offset,
+      julianDate.jd,
+      julianDate.offset
+    );
+    const thetaNext = TSOFA.jauGst06a(
+      julianDate.jd,
+      julianDate.offset + 1,
+      julianDate.jd,
+      julianDate.offset + 1
+    );
+    // Rate of increase of apparent sidereal time over the day: one full turn plus the part
+    // not wrapped by the angle normalisation.
+    const omega = TWO_PI + TSOFA.jauAnp(thetaNext - theta0);
+
+    // Interpolate RA (unwrapped) and dec for a fraction n of the day (Meeus eq. 3.3).
+    const interpolate = (
+      first: number,
+      second: number,
+      third: number,
+      n: number
+    ): number => {
+      const a = TSOFA.jauAnpm(second - first);
+      const b = TSOFA.jauAnpm(third - second);
+      return second + (n * (a + b + n * (b - a))) / 2;
+    };
+
+    const cosH0 =
+      (Math.sin(h0) - Math.sin(phi) * Math.sin(current.dec)) /
+      (Math.cos(phi) * Math.cos(current.dec));
+    const crossesHorizon = Math.abs(cosH0) <= 1;
+    const H0 = crossesHorizon ? Math.acos(cosH0) : 0;
+
+    // Initial estimates in days after 0h (Meeus's m0, m1, m2).
+    const m0 = normalizeDay((current.ra - theta0 - lambda) / TWO_PI);
+    let transitTime = m0;
+    let riseTime = normalizeDay(m0 - H0 / TWO_PI);
+    let setTime = normalizeDay(m0 + H0 / TWO_PI);
+
+    // Repeat Meeus's correction procedure twice.
+    for (let i = 0; i < 2; i++) {
+      const transitRa = interpolate(
+        previous.ra,
+        current.ra,
+        next.ra,
+        transitTime
+      );
+      const transitH = TSOFA.jauAnpm(
+        theta0 + omega * transitTime + lambda - transitRa
+      );
+      transitTime += -transitH / TWO_PI;
+
+      if (!crossesHorizon) continue;
+
+      for (const kind of ['rise', 'set'] as const) {
+        const m = kind === 'rise' ? riseTime : setTime;
+        const ra = interpolate(previous.ra, current.ra, next.ra, m);
+        const dec = interpolate(previous.dec, current.dec, next.dec, m);
+        const H = TSOFA.jauAnpm(theta0 + omega * m + lambda - ra);
+        const altitude = Math.asin(
+          Math.sin(phi) * Math.sin(dec) +
+            Math.cos(phi) * Math.cos(dec) * Math.cos(H)
+        );
+        const delta =
+          (altitude - h0) /
+          (TWO_PI * Math.cos(dec) * Math.cos(phi) * Math.sin(H));
+        if (kind === 'rise') riseTime += delta;
+        else setTime += delta;
+      }
+    }
+
+    const timeAt = (m: number): JulianDate =>
+      new JulianDate(julianDate.jd, julianDate.offset + m);
+    return new RiseTransitSet(
+      crossesHorizon ? timeAt(riseTime) : null,
+      timeAt(transitTime),
+      crossesHorizon ? timeAt(setTime) : null
+    );
+  }
+
+  /**
+   * The apparent right ascension and declination of a body referred to the true equator and
+   * equinox of date.
+   * @param body - A target to calculate the coordinates for.
+   * @param julianDate - A julian date to calculate the coordinates for.
+   * @returns The right ascension and declination, in radians.
+   */
+  private async apparentEquatorial(
+    body: Ephem,
+    julianDate: JulianDate
+  ): Promise<{ dec: number; ra: number }> {
+    const place = await this.getApparentPlace(body, julianDate);
+    const pnm = TSOFA.jauPnm06a(julianDate.jd, julianDate.offset);
+    const tod = TSOFA.jauRxp(pnm, place.position);
+    const r = TSOFA.jauPm(place.position);
+    return {
+      dec: Math.asin(tod[2] / r),
+      ra: TSOFA.jauAnp(Math.atan2(tod[1], tod[0])),
+    };
+  }
+
+  private defaultStandardAltitude(body: Ephem): number {
+    if (body === Ephem.Sun) return -0.8333;
+    if (body === Ephem.Moon) return 0.125;
+    return -0.5667;
+  }
+}
+
+function normalizeDay(fraction: number): number {
+  return TSOFA.jauAnp(fraction * TWO_PI) / TWO_PI;
 }
