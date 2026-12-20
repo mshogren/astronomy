@@ -17,8 +17,9 @@ Two rows are printed, matching `Astronomy.getAstrometricPlace` and
                        nutation), with light-time, aberration, and gravitational deflection
                        by the Sun, Jupiter and Saturn (full accuracy)
 
-Right ascension is printed in degrees (for direct comparison with Horizons and the
-TypeScript tests) and in hours; declination is printed in degrees. The input JD is TDB;
+Both right ascension and declination are printed in radians (matching
+`EquatorialCoordinates`) and in degrees (for direct comparison with Horizons and the
+TypeScript tests); right ascension is also printed in hours. The input JD is TDB;
 SuperNOVAS's place functions take TT, converted with novas_set_split_time()/
 novas_get_time() as in supernovas_positions.py.
 
@@ -28,6 +29,7 @@ helpers are imported from supernovas_positions.py in this directory.
 """
 
 import ctypes
+import math
 import sys
 
 from supernovas_positions import (
@@ -55,7 +57,9 @@ def radec(sn, place_fn, tt, obj):
     if place_fn(tt, obj, NOVAS_FULL_ACCURACY, ctypes.byref(sky)) != 0:
         sys.exit("%s failed" % place_fn.__name__)
     # sky.ra is in hours; sky.dec is in degrees.
-    return sky.ra * 15.0, sky.dec
+    ra_deg = sky.ra * 15.0
+    dec_deg = sky.dec
+    return math.radians(ra_deg), math.radians(dec_deg), ra_deg, dec_deg
 
 
 def main():
@@ -80,11 +84,13 @@ def main():
     print("ephemeris %s   AU = %.6f km   CLIGHT = %.3f km/s (from the file)   %s   JD %.6f TDB"
           % (bsp, au, clight, body_name, jd))
     print()
-    print("%-22s %18s %18s %16s" % ("", "RA (deg)", "Dec (deg)", "RA (h)"))
-    for label, (ra_deg, dec_deg) in (
+    print("%-22s %19s %19s %18s %18s %16s"
+          % ("", "RA (rad)", "Dec (rad)", "RA (deg)", "Dec (deg)", "RA (h)"))
+    for label, (ra_rad, dec_rad, ra_deg, dec_deg) in (
             ("astrometric (ICRS)", astrometric),
             ("apparent (TOD)", apparent)):
-        print("%-22s %18.9f %18.9f %16.9f" % (label, ra_deg, dec_deg, ra_deg / 15.0))
+        print("%-22s %19.12f %19.12f %18.9f %18.9f %16.9f"
+              % (label, ra_rad, dec_rad, ra_deg, dec_deg, ra_deg / 15.0))
 
 
 if __name__ == "__main__":
