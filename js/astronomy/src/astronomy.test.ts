@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Ephem, Ephemerides, JulianDate } from '@tsastronomy/ephemerides';
 import { Astronomy } from './astronomy';
+import { EquatorialCoordinates } from './EquatorialCoordinates';
 import { Place } from './Place';
+import './equatorialCoordinatesMatcher';
 import './placeMatchers';
 
 const ephem = new Ephemerides('test', '../../content/');
@@ -10,6 +12,7 @@ const identityMatrix = [
   [0, 1, 0],
   [0, 0, 1],
 ];
+const degToRad = Math.PI / 180;
 
 describe(`getGeometricPlace`, () => {
   const systemUnderTest = new Astronomy(ephem);
@@ -151,5 +154,107 @@ describe(`getApparentPlace`, () => {
       ]),
       { position: 1e-3, velocity: 1e-9 }
     );
+  });
+});
+
+describe(`convertToEquatorialCoordinates`, () => {
+  const systemUnderTest = new Astronomy(ephem);
+
+  // NASA/JPL Horizons API observer table for Venus (299), geocentric (500@399),
+  // TLIST=2448976.5 (1992-Dec-20 00:00 UTC), QUANTITIES='2', APPARENT=AIRLESS:
+  // RA = 316.173514509 deg, DEC = -18.887764592 deg.
+  // https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=%27299%27&EPHEM_TYPE=%27OBSERVER%27&CENTER=%27500@399%27&TLIST=%272448976.5%27&TLIST_TYPE=%27JD%27&QUANTITIES=%272%27&ANG_FORMAT=%27DEG%27&CSV_FORMAT=%27YES%27&OBJ_DATA=%27NO%27&EXTRA_PREC=%27YES%27
+  //
+  // Horizons notes its apparent RA/Dec uses the EOP-corrected IAU 76/80 frame, whose RA
+  // origin is offset -53 mas from the IAU 2006/2000A P&N frame used here; the expected RA
+  // adds that 53 mas back. Horizons observer-table times are UTC; TT-UTC on this date was
+  // 59.184 s (TAI-UTC = 27 s), so the JulianDate below is 0h UTC expressed in TT/TDB.
+  //
+  // SuperNOVAS reference: python3 scripts/supernovas_equatorial_positions.py de441.bsp Venus 2448976.5
+  it(`converts the apparent place to true-of-date RA/Dec (Horizons)`, async () => {
+    const place = await systemUnderTest.getApparentPlace(
+      Ephem.Venus,
+      new JulianDate(2448976, 0.5 + 59.184 / 86400)
+    );
+    const actual = systemUnderTest.convertToEquatorialCoordinates(
+      place.position
+    );
+    const arcsecToRad = degToRad / 3600;
+    const expectedRa = 316.173514509 * degToRad + 53 * 1e-3 * arcsecToRad;
+    const expectedDec = -18.887764592 * degToRad;
+    expect(actual).toBeCloseToEquatorialCoordinates(
+      new EquatorialCoordinates(expectedRa, expectedDec),
+      5e-9
+    );
+    expect(actual.ra).toBeGreaterThanOrEqual(0);
+    expect(actual.ra).toBeLessThan(2 * Math.PI);
+  });
+
+  // SuperNOVAS (using python3 scripts/supernovas_equatorial_positions.py de441.bsp Venus 2448976.5) returns
+  // RA: 316.17273894 Dec: -18.888011707
+  it(`converts the apparent place to true-of-date RA/Dec (SuperNOVAS)`, async () => {
+    const place = await systemUnderTest.getApparentPlace(
+      Ephem.Venus,
+      new JulianDate(2448976, 0.5)
+    );
+    const actual = systemUnderTest.convertToEquatorialCoordinates(
+      place.position
+    );
+    const expectedRa = 316.17273894 * degToRad;
+    const expectedDec = -18.888011707 * degToRad;
+    expect(actual).toBeCloseToEquatorialCoordinates(
+      new EquatorialCoordinates(expectedRa, expectedDec),
+      5e-9
+    );
+    expect(actual.ra).toBeGreaterThanOrEqual(0);
+    expect(actual.ra).toBeLessThan(2 * Math.PI);
+  });
+
+  // NASA/JPL Horizons API observer table for Venus (299), geocentric (500@399),
+  // TLIST=2448976.5 (1992-Dec-20 00:00 UTC), QUANTITIES='1', astrometric RA/Dec in ICRF:
+  // RA = 316.272432628 deg, DEC = -18.859875235 deg.
+  // https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=%27299%27&EPHEM_TYPE=%27OBSERVER%27&CENTER=%27500@399%27&TLIST=%272448976.5%27&TLIST_TYPE=%27JD%27&QUANTITIES=%271%27&ANG_FORMAT=%27DEG%27&CSV_FORMAT=%27YES%27&OBJ_DATA=%27NO%27&EXTRA_PREC=%27YES%27
+  //
+  // Horizons observer-table times are UTC; TT-UTC on this date was 59.184 s (TAI-UTC = 27 s),
+  // so the JulianDate below is 0h UTC expressed in TT/TDB. No precession-nutation rotation is
+  // applied: the astrometric vector is already ICRF/J2000.
+  //
+  // SuperNOVAS reference: python3 scripts/supernovas_equatorial_positions.py de441.bsp Venus 2448976.5
+  it(`converts the astrometric place to ICRF/J2000 RA/Dec (Horizons)`, async () => {
+    const place = await systemUnderTest.getAstrometricPlace(
+      Ephem.Venus,
+      new JulianDate(2448976, 0.5 + 59.184 / 86400)
+    );
+    const actual = systemUnderTest.convertToEquatorialCoordinates(
+      place.position
+    );
+    const expectedRa = 316.272432628 * degToRad;
+    const expectedDec = -18.859875235 * degToRad;
+    expect(actual).toBeCloseToEquatorialCoordinates(
+      new EquatorialCoordinates(expectedRa, expectedDec),
+      5e-9
+    );
+    expect(actual.ra).toBeGreaterThanOrEqual(0);
+    expect(actual.ra).toBeLessThan(2 * Math.PI);
+  });
+
+  // SuperNOVAS (using python3 scripts/supernovas_equatorial_positions.py de441.bsp Venus 2448976.5) returns
+  // RA: 316.271642647 Dec: -18.860122629
+  it(`converts the astrometric place to ICRF/J2000 RA/Dec (SuperNOVAS)`, async () => {
+    const place = await systemUnderTest.getAstrometricPlace(
+      Ephem.Venus,
+      new JulianDate(2448976, 0.5)
+    );
+    const actual = systemUnderTest.convertToEquatorialCoordinates(
+      place.position
+    );
+    const expectedRa = 316.271642647 * degToRad;
+    const expectedDec = -18.860122629 * degToRad;
+    expect(actual).toBeCloseToEquatorialCoordinates(
+      new EquatorialCoordinates(expectedRa, expectedDec),
+      5e-9
+    );
+    expect(actual.ra).toBeGreaterThanOrEqual(0);
+    expect(actual.ra).toBeLessThan(2 * Math.PI);
   });
 });

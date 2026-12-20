@@ -33,9 +33,13 @@ export default defineConfig(({ mode }) => {
       coverage: {
         provider: 'v8',
         // The include list is the denominator: without it, files no test imports are absent
-        // rather than uncovered. placeMatchers.ts is a test helper, not library code.
+        // rather than uncovered. Matcher files are test helpers, not library code.
         include: ['src/**/*.ts'],
-        exclude: ['src/**/*.test.ts', 'src/placeMatchers.ts'],
+        exclude: [
+          'src/**/*.test.ts',
+          'src/placeMatchers.ts',
+          'src/equatorialCoordinatesMatcher.ts',
+        ],
         reporter: ['text-summary', 'html', 'json-summary', 'lcov'],
         thresholds: {},
       },
@@ -56,7 +60,13 @@ export default defineConfig(({ mode }) => {
         }),
       // The test-only matcher carries a `declare module 'vitest'` augmentation; keep it out of
       // the published declarations (like the ephemerides package's JPLDETests helpers).
-      dts({ bundleTypes: true, exclude: ['src/placeMatchers.ts'] }),
+      dts({
+        bundleTypes: true,
+        exclude: [
+          'src/placeMatchers.ts',
+          'src/equatorialCoordinatesMatcher.ts',
+        ],
+      }),
     ],
     resolve: {
       alias: {

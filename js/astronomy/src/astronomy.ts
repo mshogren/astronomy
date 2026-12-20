@@ -19,9 +19,10 @@
 /* eslint-enable jsdoc/check-tag-names */
 import { Ephemerides, Ephem, JulianDate } from '@tsastronomy/ephemerides';
 import { TSOFA } from '@tsastro/tsofa';
+import { EquatorialCoordinates } from './EquatorialCoordinates';
 import { Place } from './Place';
 
-export { Place };
+export { EquatorialCoordinates, Place };
 
 /**
  * This class implements miscellaneous methods to calculate planetary and solar system phenomena.
@@ -56,6 +57,19 @@ export class Astronomy {
     this.deflectionFactor =
       (2.0 * ephem.au ** 3) / (this.dayseconds ** 2 * this.clight ** 2);
     this.minDeflectDistance = ephem.au * 1e-6;
+  }
+
+  /**
+   * Convert an equatorial position vector to right ascension and declination. No precession or
+   * nutation is applied here; the frame of the result is the frame of the supplied vector
+   * (for example, the true equator and equinox of date from {@link getApparentPlace}, or the
+   * ICRF/J2000 axes from {@link getAstrometricPlace}).
+   * @param position - The three-component position vector to convert.
+   * @returns The right ascension (normalized to [0, 2π)) and declination, in radians.
+   */
+  convertToEquatorialCoordinates(position: number[]): EquatorialCoordinates {
+    const { alpha, delta } = TSOFA.jauC2s(position);
+    return new EquatorialCoordinates(TSOFA.jauAnp(alpha), delta);
   }
 
   /**
