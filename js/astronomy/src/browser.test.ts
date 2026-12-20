@@ -12,7 +12,13 @@ describe(`In the browser`, () => {
   it(`gets the apparent place for Venus on December 20, 1992`, async () => {
     const actual = await systemUnderTest.getApparentPlace(
       Ephem.Venus,
-      new JulianDate(2448976, 0.5)
+      new JulianDate(2448976, 0.5),
+      [Ephem.Sun, Ephem.Jupiter, Ephem.Saturn],
+      [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+      ]
     );
     expect(actual).toBeCloseToPlace(
       new Place([

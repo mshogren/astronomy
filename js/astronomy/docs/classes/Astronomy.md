@@ -16,7 +16,7 @@ This class implements miscellaneous methods to calculate planetary and solar sys
 
 > **new Astronomy**(`ephem`): `Astronomy`
 
-Defined in: [astronomy.ts:42](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L42)
+Defined in: [astronomy.ts:51](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L51)
 
 Initializes a new instance of the Ephemerides class.
 
@@ -34,45 +34,18 @@ The implementation of JPL Development Ephemerides to use.
 
 ## Methods
 
-### getAberrationCorrectedPosition()
-
-> **getAberrationCorrectedPosition**(`targetPosition`, `earthVelocity`): `number`[]
-
-Defined in: [astronomy.ts:57](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L57)
-
-Calculate the aberration corrected position of a target.
-This implementation follows the method used by the
-[Naval Observatory Vector Astronomy Software (NOVAS)](https://aa.usno.navy.mil/downloads/novas/NOVAS_C3.1_Guide.pdf).
-
-#### Parameters
-
-##### targetPosition
-
-`number`[]
-
-The position of the target to find the aberration for.
-
-##### earthVelocity
-
-`number`[]
-
-The velocity of earth (the observer).
-
-#### Returns
-
-`number`[]
-
-An array of position coordinates.
-
-***
-
 ### getApparentPlace()
 
-> **getApparentPlace**(`body`, `julianDate`): `Promise`\<[`Place`](Place.md)\>
+> **getApparentPlace**(`body`, `julianDate`, `deflectingBodies?`, `precessionNutationMatrix?`): `Promise`\<[`Place`](Place.md)\>
 
-Defined in: [astronomy.ts:87](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L87)
+Defined in: [astronomy.ts:74](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L74)
 
-Calculate the geocentric position of a solar system body corrected for light-time and aberration.
+Calculate the geocentric apparent position and velocity of a solar system body, corrected for
+light-time, gravitational deflection and aberration, and rotated by a precession-nutation
+matrix. By default the result is referred to the true equator and equinox of date using the
+IAU 2006/2000A matrix (`jauPnm06a`); pass the identity matrix as `precessionNutationMatrix`
+for the unrotated ICRF/GCRS axes. The velocity is the astrometric relative velocity rotated
+by the same matrix; the frame rotation-rate term is not added.
 
 #### Parameters
 
@@ -88,11 +61,23 @@ A target to calculate the position for.
 
 A julian date to calculate the position for.
 
+##### deflectingBodies?
+
+`Ephem`[] = `...`
+
+The solar system bodies to consider for the purposes of gravitational deflection.  Defaults to Sun, Jupiter, Saturn.
+
+##### precessionNutationMatrix?
+
+`number`[][] = `...`
+
+The precession-nutation matrix to rotate position and velocity by; defaults to the IAU 2006/2000A matrix (`jauPnm06a`) at `julianDate`.
+
 #### Returns
 
 `Promise`\<[`Place`](Place.md)\>
 
-A promise that resolves to a Place.
+A promise that resolves to a Place in the rotated frame (position in km, velocity in km/s).
 
 ***
 
@@ -100,7 +85,7 @@ A promise that resolves to a Place.
 
 > **getAstrometricPlace**(`body`, `julianDate`, `previousDate?`, `originalDate?`): `Promise`\<[`Place`](Place.md)\>
 
-Defined in: [astronomy.ts:107](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L107)
+Defined in: [astronomy.ts:133](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L133)
 
 Calculate the astrometric position of a solar system body corrected for light-time by interpolating.
 
@@ -142,7 +127,7 @@ A promise that resolves to a Place.
 
 > **getEphemeris**(`body`, `julianDate`): `Promise`\<[`Place`](Place.md)\>
 
-Defined in: [astronomy.ts:149](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L149)
+Defined in: [astronomy.ts:175](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L175)
 
 Calculate ephemeris for planetary and solar system phenomena.
 
@@ -172,7 +157,7 @@ A promise that resolves to a Place.
 
 > **getGeometricPlace**(`body`, `julianDate`): `Promise`\<[`Place`](Place.md)\>
 
-Defined in: [astronomy.ts:164](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L164)
+Defined in: [astronomy.ts:190](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L190)
 
 Calculate the geometric geocentric position of a solar system body.
 
@@ -195,3 +180,79 @@ A julian date to calculate the position for.
 `Promise`\<[`Place`](Place.md)\>
 
 A promise that resolves to a Place.
+
+***
+
+### getPositionCorrectedForAberration()
+
+> **getPositionCorrectedForAberration**(`targetPosition`, `earthVelocity`): `number`[]
+
+Defined in: [astronomy.ts:209](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L209)
+
+Calculate the position of a target corrected for stellar aberration.
+This implementation follows the method used by the
+[Naval Observatory Vector Astronomy Software (NOVAS)](https://aa.usno.navy.mil/downloads/novas/NOVAS_C3.1_Guide.pdf).
+
+#### Parameters
+
+##### targetPosition
+
+`number`[]
+
+The position of the target to find the aberration for.
+
+##### earthVelocity
+
+`number`[]
+
+The velocity of earth (the observer).
+
+#### Returns
+
+`number`[]
+
+An array of position coordinates.
+
+***
+
+### getPositionCorrectedForGravitationalDeflection()
+
+> **getPositionCorrectedForGravitationalDeflection**(`targetPosition`, `observerPosition`, `bodyPosition`, `gm`): `number`[]
+
+Defined in: [astronomy.ts:243](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L243)
+
+Calculates the corrected position for the gravitational deflection of light by a gravitating body.
+This is a port of the method used by NOVAS after Murray (1981), MNRAS 195, 639,
+and the formulae in section B of the Astronomical Almanac.
+
+#### Parameters
+
+##### targetPosition
+
+`number`[]
+
+The position of the target relative to the observer.
+
+##### observerPosition
+
+`number`[]
+
+The barycentric position of the observer.
+
+##### bodyPosition
+
+`number`[]
+
+The barycentric position of the gravitating body.
+
+##### gm
+
+`number`
+
+The gravitational parameter of the gravitating body, in AU^3/day^2.
+
+#### Returns
+
+`number`[]
+
+An array of position coordinates.
