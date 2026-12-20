@@ -12,6 +12,7 @@ const identityMatrix = [
   [0, 1, 0],
   [0, 0, 1],
 ];
+const degToRad = Math.PI / 180;
 
 describe(`getGeometricPlace`, () => {
   const systemUnderTest = new Astronomy(ephem);
@@ -170,7 +171,7 @@ describe(`convertToEquatorialCoordinates`, () => {
   // 59.184 s (TAI-UTC = 27 s), so the JulianDate below is 0h UTC expressed in TT/TDB.
   //
   // SuperNOVAS reference: python3 scripts/supernovas_equatorial_positions.py de441.bsp Venus 2448976.5
-  it(`converts the apparent place to true-of-date RA/Dec`, async () => {
+  it(`converts the apparent place to true-of-date RA/Dec (Horizons)`, async () => {
     const place = await systemUnderTest.getApparentPlace(
       Ephem.Venus,
       new JulianDate(2448976, 0.5 + 59.184 / 86400)
@@ -178,10 +179,29 @@ describe(`convertToEquatorialCoordinates`, () => {
     const actual = systemUnderTest.convertToEquatorialCoordinates(
       place.position
     );
-    const degToRad = Math.PI / 180;
     const arcsecToRad = degToRad / 3600;
     const expectedRa = 316.173514509 * degToRad + 53 * 1e-3 * arcsecToRad;
     const expectedDec = -18.887764592 * degToRad;
+    expect(actual).toBeCloseToEquatorialCoordinates(
+      new EquatorialCoordinates(expectedRa, expectedDec),
+      5e-9
+    );
+    expect(actual.ra).toBeGreaterThanOrEqual(0);
+    expect(actual.ra).toBeLessThan(2 * Math.PI);
+  });
+
+  // SuperNOVAS (using python3 scripts/supernovas_equatorial_positions.py de441.bsp Venus 2448976.5) returns
+  // RA: 316.17273894 Dec: -18.888011707
+  it(`converts the apparent place to true-of-date RA/Dec (SuperNOVAS)`, async () => {
+    const place = await systemUnderTest.getApparentPlace(
+      Ephem.Venus,
+      new JulianDate(2448976, 0.5)
+    );
+    const actual = systemUnderTest.convertToEquatorialCoordinates(
+      place.position
+    );
+    const expectedRa = 316.17273894 * degToRad;
+    const expectedDec = -18.888011707 * degToRad;
     expect(actual).toBeCloseToEquatorialCoordinates(
       new EquatorialCoordinates(expectedRa, expectedDec),
       5e-9
@@ -200,7 +220,7 @@ describe(`convertToEquatorialCoordinates`, () => {
   // applied: the astrometric vector is already ICRF/J2000.
   //
   // SuperNOVAS reference: python3 scripts/supernovas_equatorial_positions.py de441.bsp Venus 2448976.5
-  it(`converts the astrometric place to ICRF/J2000 RA/Dec`, async () => {
+  it(`converts the astrometric place to ICRF/J2000 RA/Dec (Horizons)`, async () => {
     const place = await systemUnderTest.getAstrometricPlace(
       Ephem.Venus,
       new JulianDate(2448976, 0.5 + 59.184 / 86400)
@@ -208,9 +228,28 @@ describe(`convertToEquatorialCoordinates`, () => {
     const actual = systemUnderTest.convertToEquatorialCoordinates(
       place.position
     );
-    const degToRad = Math.PI / 180;
     const expectedRa = 316.272432628 * degToRad;
     const expectedDec = -18.859875235 * degToRad;
+    expect(actual).toBeCloseToEquatorialCoordinates(
+      new EquatorialCoordinates(expectedRa, expectedDec),
+      5e-9
+    );
+    expect(actual.ra).toBeGreaterThanOrEqual(0);
+    expect(actual.ra).toBeLessThan(2 * Math.PI);
+  });
+
+  // SuperNOVAS (using python3 scripts/supernovas_equatorial_positions.py de441.bsp Venus 2448976.5) returns
+  // RA: 316.271642647 Dec: -18.860122629
+  it(`converts the astrometric place to ICRF/J2000 RA/Dec (SuperNOVAS)`, async () => {
+    const place = await systemUnderTest.getAstrometricPlace(
+      Ephem.Venus,
+      new JulianDate(2448976, 0.5)
+    );
+    const actual = systemUnderTest.convertToEquatorialCoordinates(
+      place.position
+    );
+    const expectedRa = 316.271642647 * degToRad;
+    const expectedDec = -18.860122629 * degToRad;
     expect(actual).toBeCloseToEquatorialCoordinates(
       new EquatorialCoordinates(expectedRa, expectedDec),
       5e-9
