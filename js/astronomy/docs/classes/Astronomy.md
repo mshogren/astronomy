@@ -34,11 +34,56 @@ The implementation of JPL Development Ephemerides to use.
 
 ## Methods
 
+### getApparentEquatorialCoordinates()
+
+> **getApparentEquatorialCoordinates**(`body`, `julianDate`, `deflectingBodies?`, `precessionNutationMatrix?`): `Promise`\<\{ `dec`: `number`; `ra`: `number`; \}\>
+
+Defined in: [astronomy.ts:72](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L72)
+
+Calculate the apparent right ascension and declination of a solar system body referred to the
+true equator and equinox of date. The position from [getApparentPlace](#getapparentplace) is converted to
+spherical coordinates; the precession-nutation matrix it carries places it in the true
+equator and equinox of date.
+
+#### Parameters
+
+##### body
+
+`Ephem`
+
+A target to calculate the position for.
+
+##### julianDate
+
+`JulianDate`
+
+A julian date to calculate the position for.
+
+##### deflectingBodies?
+
+`Ephem`[]
+
+The solar system bodies to consider for the purposes of gravitational deflection.  Defaults to Sun, Jupiter, Saturn.
+
+##### precessionNutationMatrix?
+
+`number`[][]
+
+The precession-nutation matrix to rotate the position by; defaults to the IAU 2006/2000A matrix (`jauPnm06a`).
+
+#### Returns
+
+`Promise`\<\{ `dec`: `number`; `ra`: `number`; \}\>
+
+A promise that resolves to the apparent right ascension and declination, in radians.
+
+***
+
 ### getApparentPlace()
 
 > **getApparentPlace**(`body`, `julianDate`, `deflectingBodies?`, `precessionNutationMatrix?`): `Promise`\<[`Place`](Place.md)\>
 
-Defined in: [astronomy.ts:74](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L74)
+Defined in: [astronomy.ts:101](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L101)
 
 Calculate the geocentric apparent position and velocity of a solar system body, corrected for
 light-time, gravitational deflection and aberration, and rotated by a precession-nutation
@@ -81,11 +126,45 @@ A promise that resolves to a Place in the rotated frame (position in km, velocit
 
 ***
 
+### getAstrometricEquatorialCoordinates()
+
+> **getAstrometricEquatorialCoordinates**(`body`, `julianDate`): `Promise`\<\{ `dec`: `number`; `ra`: `number`; \}\>
+
+Defined in: [astronomy.ts:162](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L162)
+
+Calculate the astrometric right ascension and declination of a solar system body. The
+astrometric position from [getAstrometricPlace](#getastrometricplace) is already in the International
+Celestial Reference Frame; it is converted to spherical coordinates without a
+precession-nutation rotation, so the result is referred to the ICRS/J2000 equator and
+equinox, not the true equator and equinox of date.
+
+#### Parameters
+
+##### body
+
+`Ephem`
+
+A target to calculate the position for.
+
+##### julianDate
+
+`JulianDate`
+
+A julian date to calculate the position for.
+
+#### Returns
+
+`Promise`\<\{ `dec`: `number`; `ra`: `number`; \}\>
+
+A promise that resolves to the astrometric right ascension and declination, in radians.
+
+***
+
 ### getAstrometricPlace()
 
 > **getAstrometricPlace**(`body`, `julianDate`, `previousDate?`, `originalDate?`): `Promise`\<[`Place`](Place.md)\>
 
-Defined in: [astronomy.ts:133](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L133)
+Defined in: [astronomy.ts:179](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L179)
 
 Calculate the astrometric position of a solar system body corrected for light-time by interpolating.
 
@@ -127,7 +206,7 @@ A promise that resolves to a Place.
 
 > **getEphemeris**(`body`, `julianDate`): `Promise`\<[`Place`](Place.md)\>
 
-Defined in: [astronomy.ts:175](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L175)
+Defined in: [astronomy.ts:221](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L221)
 
 Calculate ephemeris for planetary and solar system phenomena.
 
@@ -157,7 +236,7 @@ A promise that resolves to a Place.
 
 > **getGeometricPlace**(`body`, `julianDate`): `Promise`\<[`Place`](Place.md)\>
 
-Defined in: [astronomy.ts:190](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L190)
+Defined in: [astronomy.ts:236](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L236)
 
 Calculate the geometric geocentric position of a solar system body.
 
@@ -187,7 +266,7 @@ A promise that resolves to a Place.
 
 > **getPositionCorrectedForAberration**(`targetPosition`, `earthVelocity`): `number`[]
 
-Defined in: [astronomy.ts:209](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L209)
+Defined in: [astronomy.ts:255](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L255)
 
 Calculate the position of a target corrected for stellar aberration.
 This implementation follows the method used by the
@@ -219,7 +298,7 @@ An array of position coordinates.
 
 > **getPositionCorrectedForGravitationalDeflection**(`targetPosition`, `observerPosition`, `bodyPosition`, `gm`): `number`[]
 
-Defined in: [astronomy.ts:243](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L243)
+Defined in: [astronomy.ts:289](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L289)
 
 Calculates the corrected position for the gravitational deflection of light by a gravitating body.
 This is a port of the method used by NOVAS after Murray (1981), MNRAS 195, 639,

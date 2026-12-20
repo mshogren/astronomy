@@ -153,3 +153,62 @@ describe(`getApparentPlace`, () => {
     );
   });
 });
+
+describe(`getApparentEquatorialCoordinates`, () => {
+  const systemUnderTest = new Astronomy(ephem);
+
+  // NASA/JPL Horizons API observer table for Venus (299), geocentric (500@399),
+  // TLIST=2448976.5 (1992-Dec-20 00:00 UTC), QUANTITIES='2', APPARENT=AIRLESS:
+  // RA = 316.173514509 deg, DEC = -18.887764592 deg.
+  // https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=%27299%27&EPHEM_TYPE=%27OBSERVER%27&CENTER=%27500@399%27&TLIST=%272448976.5%27&TLIST_TYPE=%27JD%27&QUANTITIES=%272%27&ANG_FORMAT=%27DEG%27&CSV_FORMAT=%27YES%27&OBJ_DATA=%27NO%27&EXTRA_PREC=%27YES%27
+  //
+  // Horizons notes its apparent RA/Dec uses the EOP-corrected IAU 76/80 frame, whose RA
+  // origin is offset -53 mas from the IAU 2006/2000A P&N frame used here; the expected RA
+  // adds that 53 mas back. Horizons observer-table times are UTC; TT-UTC on this date was
+  // 59.184 s (TAI-UTC = 27 s), so the JulianDate below is 0h UTC expressed in TT/TDB.
+  //
+  // SuperNOVAS reference: python3 scripts/supernovas_equatorial_positions.py de441.bsp Venus 2448976.5
+  it(`matches Horizons apparent RA/Dec for Venus on December 20, 1992`, async () => {
+    const actual = await systemUnderTest.getApparentEquatorialCoordinates(
+      Ephem.Venus,
+      new JulianDate(2448976, 0.5 + 59.184 / 86400)
+    );
+    const degToRad = Math.PI / 180;
+    const arcsecToRad = degToRad / 3600;
+    const expectedRa = 316.173514509 * degToRad + 53 * 1e-3 * arcsecToRad;
+    const expectedDec = -18.887764592 * degToRad;
+    // 5e-9 rad is about 1 mas; the horizon-frame offset itself is only quoted to 1 mas.
+    expect(Math.abs(actual.ra - expectedRa)).toBeLessThan(5e-9);
+    expect(Math.abs(actual.dec - expectedDec)).toBeLessThan(5e-9);
+    expect(actual.ra).toBeGreaterThanOrEqual(0);
+    expect(actual.ra).toBeLessThan(2 * Math.PI);
+  });
+});
+
+describe(`getAstrometricEquatorialCoordinates`, () => {
+  const systemUnderTest = new Astronomy(ephem);
+
+  // NASA/JPL Horizons API observer table for Venus (299), geocentric (500@399),
+  // TLIST=2448976.5 (1992-Dec-20 00:00 UTC), QUANTITIES='1', astrometric RA/Dec in ICRF:
+  // RA = 316.272432628 deg, DEC = -18.859875235 deg.
+  // https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=%27299%27&EPHEM_TYPE=%27OBSERVER%27&CENTER=%27500@399%27&TLIST=%272448976.5%27&TLIST_TYPE=%27JD%27&QUANTITIES=%271%27&ANG_FORMAT=%27DEG%27&CSV_FORMAT=%27YES%27&OBJ_DATA=%27NO%27&EXTRA_PREC=%27YES%27
+  //
+  // Horizons observer-table times are UTC; TT-UTC on this date was 59.184 s (TAI-UTC = 27 s),
+  // so the JulianDate below is 0h UTC expressed in TT/TDB. No precession-nutation rotation is
+  // applied: the astrometric vector is already ICRF/J2000.
+  //
+  // SuperNOVAS reference: python3 scripts/supernovas_equatorial_positions.py de441.bsp Venus 2448976.5
+  it(`matches Horizons astrometric RA/Dec for Venus on December 20, 1992`, async () => {
+    const actual = await systemUnderTest.getAstrometricEquatorialCoordinates(
+      Ephem.Venus,
+      new JulianDate(2448976, 0.5 + 59.184 / 86400)
+    );
+    const degToRad = Math.PI / 180;
+    const expectedRa = 316.272432628 * degToRad;
+    const expectedDec = -18.859875235 * degToRad;
+    expect(Math.abs(actual.ra - expectedRa)).toBeLessThan(5e-9);
+    expect(Math.abs(actual.dec - expectedDec)).toBeLessThan(5e-9);
+    expect(actual.ra).toBeGreaterThanOrEqual(0);
+    expect(actual.ra).toBeLessThan(2 * Math.PI);
+  });
+});
