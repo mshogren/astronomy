@@ -5,6 +5,11 @@ import { Place } from './Place';
 import './placeMatchers';
 
 const ephem = new Ephemerides('test', '../../content/');
+const identityMatrix = [
+  [1, 0, 0],
+  [0, 1, 0],
+  [0, 0, 1],
+];
 
 describe(`getGeometricPlace`, () => {
   const systemUnderTest = new Astronomy(ephem);
@@ -90,7 +95,8 @@ describe(`getApparentPlace`, () => {
     const actual = await systemUnderTest.getApparentPlace(
       Ephem.Venus,
       new JulianDate(2448976, 0.5),
-      []
+      [],
+      identityMatrix
     );
     expect(actual).toEqual(
       new Place([
@@ -115,7 +121,9 @@ describe(`getApparentPlace`, () => {
   it(`gets the apparent place for Venus on December 20, 1992`, async () => {
     const actual = await systemUnderTest.getApparentPlace(
       Ephem.Venus,
-      new JulianDate(2448976, 0.5)
+      new JulianDate(2448976, 0.5),
+      [Ephem.Sun, Ephem.Jupiter, Ephem.Saturn],
+      identityMatrix
     );
     expect(actual).toBeCloseToPlace(
       new Place([
@@ -123,6 +131,25 @@ describe(`getApparentPlace`, () => {
         14.695226565872, 27.517580925071, 13.376275071027,
       ]),
       2e-7
+    );
+  });
+
+  // SuperNOVAS reference at JD 2448976.5 TDB: the full-deflection GCRS apparent vector
+  // (place_gcrs / the app_full vector in venus_test_case.json) rotated by SuperNOVAS
+  // gcrs_to_tod(), with the astrometric velocity rotated the same way:
+  //   position (km)  93019712.466272 -89287694.86911456 -44115141.49341715
+  //   velocity (km/s) 14.745131099468537 27.495658660304986 13.366433415889212
+  it(`matches SuperNOVAS with gravitational deflection and precession-nutation`, async () => {
+    const actual = await systemUnderTest.getApparentPlace(
+      Ephem.Venus,
+      new JulianDate(2448976, 0.5)
+    );
+    expect(actual).toBeCloseToPlace(
+      new Place([
+        93019712.466272, -89287694.86911456, -44115141.49341715,
+        14.745131099468537, 27.495658660304986, 13.366433415889212,
+      ]),
+      { position: 1e-3, velocity: 1e-9 }
     );
   });
 });

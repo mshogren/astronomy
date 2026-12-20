@@ -17,6 +17,9 @@ as SuperNOVAS gives it:
   apparent (no defl.)  astrometric + aberration()
   apparent             place_gcrs()  -- light-time, gravitational deflection by the Sun,
                        Jupiter and Saturn, and aberration
+  apparent (TOD)       place_tod()   -- same apparent corrections, rotated to the true
+                       equator and equinox of date (precession and nutation). The velocity
+                       column is the astrometric velocity rotated with gcrs_to_tod().
 
 Velocities: the geometric row uses the ephemeris velocities; the other rows print the
 astrometric velocity (the body's velocity at the light-time antedated epoch, from
@@ -105,6 +108,10 @@ def load_supernovas():
     lib.place_icrs.restype = ctypes.c_short
     lib.place_gcrs.argtypes = [D, ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(SkyPos)]
     lib.place_gcrs.restype = ctypes.c_short
+    lib.place_tod.argtypes = [D, ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(SkyPos)]
+    lib.place_tod.restype = ctypes.c_short
+    lib.gcrs_to_tod.argtypes = [D, ctypes.c_int, vec, vec]
+    lib.gcrs_to_tod.restype = ctypes.c_short
     lib.aberration.argtypes = [vec, vec, D, vec]
     lib.aberration.restype = ctypes.c_int
     lib.light_time2.argtypes = [
@@ -210,6 +217,11 @@ def positions(sn, body_id, jd):
         sys.exit("place_gcrs failed")
     apparent = sky_vector(gcrs)
 
+    tod = SkyPos()
+    if sn.place_tod(tt, obj, NOVAS_FULL_ACCURACY, ctypes.byref(tod)) != 0:
+        sys.exit("place_tod failed")
+    tod_position = sky_vector(tod)
+
     apparent_no_deflection = corrected(sn, sn.aberration, V3(*astrometric), V3(*evel), 0.0)
 
     # Velocity: the body's velocity at the light-time antedated epoch (light_time2) minus the
@@ -224,11 +236,19 @@ def positions(sn, body_id, jd):
         sys.exit("light_time2 returned %d" % rc)
     astrometric_vel = sub(tuple(v_ssb), evel)
 
+    # The apparent (TOD) velocity corresponding to getApparentPlace with its default
+    # precession-nutation matrix: the astrometric velocity rotated into the true equator
+    # and equinox of date.
+    tod_vel = V3()
+    if sn.gcrs_to_tod(jd, NOVAS_FULL_ACCURACY, V3(*astrometric_vel), tod_vel) != 0:
+        sys.exit("gcrs_to_tod failed")
+
     return (
         (geometric, geometric_vel),
         (astrometric, astrometric_vel),
         (apparent_no_deflection, astrometric_vel),
         (apparent, astrometric_vel),
+        (tod_position, tuple(tod_vel)),
     )
 
 
@@ -264,7 +284,8 @@ def main():
     print("%-22s %19s %19s %19s   %15s %15s %15s"
           % ("", "x (km)", "y (km)", "z (km)", "vx (km/s)", "vy (km/s)", "vz (km/s)"))
     for label, (pos, vel) in zip(
-            ("geometric", "astrometric", "apparent (no defl.)", "apparent"), rows):
+            ("geometric", "astrometric", "apparent (no defl.)", "apparent",
+             "apparent (TOD)"), rows):
         print("%-22s %19.9f %19.9f %19.9f   %15.12f %15.12f %15.12f"
               % (label, pos[0] * au, pos[1] * au, pos[2] * au,
                  vel[0] * kms, vel[1] * kms, vel[2] * kms))

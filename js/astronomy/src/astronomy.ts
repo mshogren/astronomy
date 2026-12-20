@@ -59,16 +59,26 @@ export class Astronomy {
   }
 
   /**
-   * Calculate the geocentric position of a solar system body corrected for light-time gravitational deflection and aberration.
+   * Calculate the geocentric apparent position and velocity of a solar system body, corrected for
+   * light-time, gravitational deflection and aberration, and rotated by a precession-nutation
+   * matrix. By default the result is referred to the true equator and equinox of date using the
+   * IAU 2006/2000A matrix (`jauPnm06a`); pass the identity matrix as `precessionNutationMatrix`
+   * for the unrotated ICRF/GCRS axes. The velocity is the astrometric relative velocity rotated
+   * by the same matrix; the frame rotation-rate term is not added.
    * @param body - A target to calculate the position for.
    * @param julianDate - A julian date to calculate the position for.
    * @param deflectingBodies - The solar system bodies to consider for the purposes of gravitational deflection.  Defaults to Sun, Jupiter, Saturn.
-   * @returns A promise that resolves to a Place.
+   * @param precessionNutationMatrix - The precession-nutation matrix to rotate position and velocity by; defaults to the IAU 2006/2000A matrix (`jauPnm06a`) at `julianDate`.
+   * @returns A promise that resolves to a Place in the rotated frame (position in km, velocity in km/s).
    */
   async getApparentPlace(
     body: Ephem,
     julianDate: JulianDate,
-    deflectingBodies: Ephem[] = [Ephem.Sun, Ephem.Jupiter, Ephem.Saturn]
+    deflectingBodies: Ephem[] = [Ephem.Sun, Ephem.Jupiter, Ephem.Saturn],
+    precessionNutationMatrix: number[][] = TSOFA.jauPnm06a(
+      julianDate.jd,
+      julianDate.offset
+    )
   ): Promise<Place> {
     const earth = await this.getEphemeris(Ephem.Earth, julianDate);
     const target = await this.getAstrometricPlace(body, julianDate);
@@ -105,7 +115,11 @@ export class Astronomy {
       earth.velocity
     );
 
-    return new Place(targetPosition.concat(target.velocity));
+    return new Place(
+      TSOFA.jauRxp(precessionNutationMatrix, targetPosition).concat(
+        TSOFA.jauRxp(precessionNutationMatrix, target.velocity)
+      )
+    );
   }
 
   /**
