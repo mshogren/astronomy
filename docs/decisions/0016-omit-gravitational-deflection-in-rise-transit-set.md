@@ -8,11 +8,11 @@ gravitational light deflection by the Sun, Jupiter and Saturn. `getRiseTransitSe
 pays for three sets of deflector ephemerides and deflection vector operations for every
 rise/transit/set query.
 
-For the Venus comparison case in ADR-0009, the Sun's deflection shifted the apparent position
-by about 1.652 km at 9.3e7 km, about 3.7 milliarcseconds. The additional Jupiter and Saturn
-contributions were a few centimetres. A 3.7 mas angular shift changes a rise/set time by far
-less than a millisecond (Earth rotates 15 arcseconds per second). Deflection is therefore
-irrelevant to second-resolution event times.
+For the Venus comparison case in ADR-0009, the geocentric distance is 0.911 AU
+(1.36e8 km), and the Sun's deflection shifted the apparent position by about 1.652 km, about
+2.5 milliarcseconds. The additional Jupiter and Saturn contributions were a few centimetres.
+A 2.5 mas angular shift changes a rise/set time by far less than a millisecond (Earth rotates
+15 arcseconds per second). Deflection is therefore irrelevant to second-resolution event times.
 
 ## Decision Drivers
 
