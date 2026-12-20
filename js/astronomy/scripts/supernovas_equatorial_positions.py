@@ -8,8 +8,8 @@
 `body` is a NOVAS planet name (Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune,
 Pluto, Sun, Moon) or number. `jd` is the julian date in TDB.
 
-Two rows are printed, matching `Astronomy.getAstrometricEquatorialCoordinates` and
-`Astronomy.getApparentEquatorialCoordinates`:
+Two rows are printed, matching `Astronomy.getAstrometricPlace` and
+`Astronomy.getApparentPlace` converted with `Astronomy.convertToEquatorialCoordinates`:
 
   astrometric (ICRS)  place_icrs()  -- ICRS/J2000 right ascension and declination, antedated
                        for light-time, no aberration or gravitational deflection

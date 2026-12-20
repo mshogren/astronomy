@@ -19,9 +19,10 @@
 /* eslint-enable jsdoc/check-tag-names */
 import { Ephemerides, Ephem, JulianDate } from '@tsastronomy/ephemerides';
 import { TSOFA } from '@tsastro/tsofa';
+import { EquatorialCoordinates } from './EquatorialCoordinates';
 import { Place } from './Place';
 
-export { Place };
+export { EquatorialCoordinates, Place };
 
 /**
  * This class implements miscellaneous methods to calculate planetary and solar system phenomena.
@@ -59,30 +60,16 @@ export class Astronomy {
   }
 
   /**
-   * Calculate the apparent right ascension and declination of a solar system body referred to the
-   * true equator and equinox of date. The position from {@link getApparentPlace} is converted to
-   * spherical coordinates; the precession-nutation matrix it carries places it in the true
-   * equator and equinox of date.
-   * @param body - A target to calculate the position for.
-   * @param julianDate - A julian date to calculate the position for.
-   * @param deflectingBodies - The solar system bodies to consider for the purposes of gravitational deflection.  Defaults to Sun, Jupiter, Saturn.
-   * @param precessionNutationMatrix - The precession-nutation matrix to rotate the position by; defaults to the IAU 2006/2000A matrix (`jauPnm06a`).
-   * @returns A promise that resolves to the apparent right ascension and declination, in radians.
+   * Convert an equatorial position vector to right ascension and declination. No precession or
+   * nutation is applied here; the frame of the result is the frame of the supplied vector
+   * (for example, the true equator and equinox of date from {@link getApparentPlace}, or the
+   * ICRF/J2000 axes from {@link getAstrometricPlace}).
+   * @param position - The three-component position vector to convert.
+   * @returns The right ascension (normalized to [0, 2π)) and declination, in radians.
    */
-  async getApparentEquatorialCoordinates(
-    body: Ephem,
-    julianDate: JulianDate,
-    deflectingBodies?: Ephem[],
-    precessionNutationMatrix?: number[][]
-  ): Promise<{ dec: number; ra: number }> {
-    const place = await this.getApparentPlace(
-      body,
-      julianDate,
-      deflectingBodies,
-      precessionNutationMatrix
-    );
-    const { alpha, delta } = TSOFA.jauC2s(place.position);
-    return { dec: delta, ra: TSOFA.jauAnp(alpha) };
+  convertToEquatorialCoordinates(position: number[]): EquatorialCoordinates {
+    const { alpha, delta } = TSOFA.jauC2s(position);
+    return new EquatorialCoordinates(TSOFA.jauAnp(alpha), delta);
   }
 
   /**
@@ -147,25 +134,6 @@ export class Astronomy {
         TSOFA.jauRxp(precessionNutationMatrix, target.velocity)
       )
     );
-  }
-
-  /**
-   * Calculate the astrometric right ascension and declination of a solar system body. The
-   * astrometric position from {@link getAstrometricPlace} is already in the International
-   * Celestial Reference Frame; it is converted to spherical coordinates without a
-   * precession-nutation rotation, so the result is referred to the ICRS/J2000 equator and
-   * equinox, not the true equator and equinox of date.
-   * @param body - A target to calculate the position for.
-   * @param julianDate - A julian date to calculate the position for.
-   * @returns A promise that resolves to the astrometric right ascension and declination, in radians.
-   */
-  async getAstrometricEquatorialCoordinates(
-    body: Ephem,
-    julianDate: JulianDate
-  ): Promise<{ dec: number; ra: number }> {
-    const place = await this.getAstrometricPlace(body, julianDate);
-    const { alpha, delta } = TSOFA.jauC2s(place.position);
-    return { dec: delta, ra: TSOFA.jauAnp(alpha) };
   }
 
   /**

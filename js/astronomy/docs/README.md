@@ -22,4 +22,5 @@ The calculations provided should closely agree with the data provided by the
 ## Classes
 
 - [Astronomy](classes/Astronomy.md)
+- [EquatorialCoordinates](classes/EquatorialCoordinates.md)
 - [Place](classes/Place.md)
