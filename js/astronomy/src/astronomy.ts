@@ -150,7 +150,7 @@ export class Astronomy {
 
     let deflected = target.position;
     for (const { gm, place } of deflectors) {
-      deflected = this.corrections.correctForGravitationalDeflection(
+      deflected = this.getPositionCorrectedForGravitationalDeflection(
         deflected,
         earth.position,
         place.position,
@@ -158,7 +158,7 @@ export class Astronomy {
       );
     }
 
-    const targetPosition = this.corrections.correctForAberration(
+    const targetPosition = this.getPositionCorrectedForAberration(
       deflected,
       earth.velocity
     );
