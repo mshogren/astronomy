@@ -19,8 +19,8 @@ General information about architectural decision records is available at <https:
 * [ADR-0008](0008-use-coverage-and-mutation-testing.md) - Use coverage and mutation testing
 * [ADR-0009](0009-use-novas-for-apparent-positions.md) - Use NOVAS for apparent positions
 * [ADR-0010](0010-compare-floating-point-results-with-an-ulp-budget.md) - Compare floating-point results with an ulp budget
-* [ADR-0011](0011-omit-delta-t-in-rise-transit-set.md) - Omit ΔT in rise, transit and set calculations
-* [ADR-0012](0012-use-a-fixed-moon-standard-altitude.md) - Use a fixed standard altitude for the Moon in rise/transit/set
+* [ADR-0011](0011-apply-delta-t-in-rise-transit-set.md) - Apply ΔT in rise, transit and set calculations
+* [ADR-0012](0012-use-a-distance-dependent-moon-standard-altitude.md) - Use a distance-dependent standard altitude for the Moon in rise/transit/set
 * [ADR-0013](0013-use-two-fixed-refinement-passes.md) - Use two fixed refinement passes in rise/transit/set
 * [ADR-0014](0014-circumpolar-and-day-normalisation.md) - Circumpolar handling and day normalisation in rise/transit/set
 * [ADR-0015](0015-evaluate-sidereal-time-once-per-day.md) - Evaluate sidereal time once per day and interpolate it linearly
