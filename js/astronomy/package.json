@@ -16,7 +16,7 @@
     "test:browser": "vitest --run --browser.enabled browser.test.ts",
     "posttest:browser": "npm run stop_http",
     "test:precommit": "npm run test -- --run && npm run test:browser",
-    "build:precommit": "typedoc && git add docs",
+    "build:precommit": "typedoc && prettier --write docs && git add docs",
     "mutation": "stryker run"
   },
   "repository": {

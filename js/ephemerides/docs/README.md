@@ -1,8 +1,8 @@
-**ephemerides**
+**@tsastronomy/ephemerides**
 
 ---
 
-# ephemerides
+# @tsastronomy/ephemerides
 
 This module is for calculating ephemeris for planetary bodies using the
 [JPL Development Ephemerides](https://ssd.jpl.nasa.gov/planets/eph_export.html) data.

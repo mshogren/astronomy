@@ -1,6 +1,6 @@
 [**@tsastronomy/astronomy**](../README.md)
 
-***
+---
 
 [@tsastronomy/astronomy](../README.md) / RiseTransitSet
 
@@ -62,7 +62,7 @@ Defined in: [RiseTransitSet.ts:10](https://github.com/mshogren/astronomy/blob/ma
 
 The time the body rises above the standard altitude, or null if it does not do so within the day.
 
-***
+---
 
 ### set
 
@@ -72,7 +72,7 @@ Defined in: [RiseTransitSet.ts:13](https://github.com/mshogren/astronomy/blob/ma
 
 The time the body sets below the standard altitude, or null if it does not do so within the day.
 
-***
+---
 
 ### transit
 
