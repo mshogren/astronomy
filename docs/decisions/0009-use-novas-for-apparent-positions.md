@@ -48,7 +48,7 @@ The JavaScript implementation now applies light-time, stellar aberration and gra
 ### NOVAS apparent-place algorithm
 
 * Good, because it provides a documented model with explicit apparent-place corrections.
-* Good, because in the tested case the JavaScript and SuperNOVAS apparent positions agreed to within about 0.1 mm (a few ulp of the 9.3e7 km value).
+* Good, because in the tested case the JavaScript and SuperNOVAS apparent positions agreed to within about 0.1 mm (a few ulp of the 1.36e8 km geocentric distance).
 * Bad, because the complete model includes deflection by Jupiter and Saturn, which Horizons `LT+S` vectors do not.
 
 ### CSPICE apparent-position corrections
@@ -72,4 +72,4 @@ In the comparison session:
 * A full-JD SuperNOVAS frame setup initially differed by about 0.372 m; split TDB time reduced the discrepancy to tens of micrometers. Antedating the light-time epoch in a single double Julian date, rather than with SuperNOVAS's split-day light-time iteration, left an error of about 1.4 mm; with the split-day iteration the astrometric positions agree to about 3e-8 km (2 ulp).
 * For `LT+S`, the JavaScript and SuperNOVAS positions agreed within a few micrometres (about 2 ulp) and were each about 2.5 cm from Horizons. CSPICE differed by about 1.905 km: about 1.78 km from its single-pass light-time and about 0.35 km (0.53 mas) from its Newtonian, first-order stellar aberration formula (0.5 mas), which omits the relativistic β² term that NOVAS uses. These are results for one test case, not a general accuracy ranking.
 * Horizons offers two products: `VEC_CORR=LT+S` vectors (light-time and stellar aberration only) and apparent-coordinate tables, which include light-time, deflection (currently by the Sun only) and stellar aberration, with `APPARENT=AIRLESS|REFRACTED` selecting refraction. Comparisons must state which product they use.
-* In that case, enabling solar gravitational deflection shifted the position by about 1.652 km; Jupiter and Saturn contributed about 2.9 cm more. Horizons `LT+S` vectors exclude gravitational deflection, so that difference is expected when comparing different correction sets.
+* In that case (geocentric distance 0.911 AU, 1.36e8 km), enabling solar gravitational deflection shifted the position by about 1.652 km (about 2.5 mas); Jupiter and Saturn contributed about 2.9 cm more. Horizons `LT+S` vectors exclude gravitational deflection, so that difference is expected when comparing different correction sets.

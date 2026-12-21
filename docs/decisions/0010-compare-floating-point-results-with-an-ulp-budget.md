@@ -117,8 +117,9 @@ relative gap is between `2^-53` and `2^-52`, about `2.2e-16`. Machine epsilon (`
 1.0**, not a universal constant: "one epsilon" is meaningless without the magnitude, "two ulp" is not.
 
 **The worked example.** At `93182042.36241399 km`, `e = 26`, so `ulp = 2^-26 = 1.4901161e-08 km`; the
-observed `2.98e-8 km` is 2 ulp. At `0.62288348040246533 AU`, `e = -1`, so `ulp = 2^-53 = 1.1102230e-16 AU`;
-the observed `2.22e-16 AU` is 2 ulp. `Math.nextUp`/`nextafter` confirms both.
+observed `2.98e-8 km` is 2 ulp. At the geocentric distance `0.9109428807 AU`, `e = -1`, so
+`ulp = 2^-53 = 1.1102230e-16 AU`; the observed `2.22e-16 AU` is 2 ulp. `Math.nextUp`/`nextafter`
+confirms both.
 
 **A measurement trap worth recording.** Comparing two directions by `acos` of their dot product has a
 noise floor of about `sqrt(eps)` — roughly `1.5e-8 rad`, or `0.003 arcsec` — which is the same size as a
