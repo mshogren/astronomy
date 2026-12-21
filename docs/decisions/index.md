@@ -26,6 +26,7 @@ General information about architectural decision records is available at <https:
 * [ADR-0015](0015-evaluate-sidereal-time-once-per-day.md) - Evaluate sidereal time once per day and interpolate it linearly
 * [ADR-0016](0016-omit-gravitational-deflection-in-rise-transit-set.md) - Omit gravitational deflection from rise/transit/set apparent positions
 * [ADR-0017](0017-use-iau-2000b-for-rise-transit-set.md) - Use IAU 2000B precession-nutation for rise/transit/set
+* [ADR-0018](0018-parallelize-apparent-place-calls.md) - Parallelize independent apparent-place calls in rise/transit/set and phase calculations
 
 <!-- adrlogstop -->
 
