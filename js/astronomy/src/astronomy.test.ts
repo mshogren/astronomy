@@ -418,3 +418,113 @@ describe(`getRiseTransitSet (Date)`, () => {
     ).rejects.toThrow(RangeError);
   });
 });
+
+describe(`getApproximateDateOfNextMoonPhase`, () => {
+  const systemUnderTest = new Astronomy(ephem);
+
+  // Meeus, Astronomical Algorithms, chapter 49, example 49.a: New Moon of 1977 February 18
+  // at 3h37m42s TD (JDE 2443192.65118).
+  it(`approximates the 1977 February new moon within a day`, () => {
+    const actual = systemUnderTest.getApproximateDateOfNextMoonPhase(
+      new Date(Date.UTC(1977, 1, 1)),
+      0
+    );
+    expect(Math.abs(actual.jd + actual.offset - 2443192.65118)).toBeLessThan(1);
+  });
+
+  it(`returns the next occurrence of each phase after the date`, () => {
+    const date = new Date(Date.UTC(2026, 11, 21));
+    const start = systemUnderTest.dateToJulianDate(date);
+    for (const phase of [0, 1, 2, 3]) {
+      const actual = systemUnderTest.getApproximateDateOfNextMoonPhase(
+        date,
+        phase
+      );
+      const total = actual.jd + actual.offset;
+      expect(total).toBeGreaterThan(start.jd + start.offset);
+      expect(total - (start.jd + start.offset)).toBeLessThan(30);
+      expect(Number.isInteger(actual.jd)).toBe(true);
+      expect(actual.offset).toBeGreaterThanOrEqual(0);
+      expect(actual.offset).toBeLessThan(1);
+    }
+  });
+
+  it(`skips to the next lunation when the date is just after a new moon`, () => {
+    const afterNewMoon = new Date(Date.UTC(2027, 0, 8));
+    const actual = systemUnderTest.getApproximateDateOfNextMoonPhase(
+      afterNewMoon,
+      0
+    );
+    const start = systemUnderTest.dateToJulianDate(afterNewMoon);
+    expect(
+      actual.jd + actual.offset - (start.jd + start.offset)
+    ).toBeGreaterThan(20);
+  });
+});
+
+describe(`getDateOfPhase`, () => {
+  const systemUnderTest = new Astronomy(ephem);
+
+  // Meeus, Astronomical Algorithms, chapter 49, example 49.a: New Moon of 1977 February 18
+  // at 3h37m42s TD (JDE 2443192.65118).
+  it(`matches Meeus's 1977 February new moon example`, async () => {
+    const start = systemUnderTest.getApproximateDateOfNextMoonPhase(
+      new Date(Date.UTC(1977, 1, 1)),
+      0
+    );
+    const actual = await systemUnderTest.getDateOfPhase(Ephem.Moon, 0, start);
+    expect(actual.jd + actual.offset).toBeCloseTo(2443192.65118, 4);
+  });
+
+  // For the next occurrences after 2026 December 21: full moon on December 24, last quarter
+  // on December 30, new moon on 2027 January 7, and first quarter on January 15.
+  it(`finds the next Moon phases in order with matching illuminated fractions`, async () => {
+    const date = new Date(Date.UTC(2026, 11, 21));
+    const totals: number[] = [];
+    for (const phase of [0, 1, 2, 3]) {
+      const start = systemUnderTest.getApproximateDateOfNextMoonPhase(
+        date,
+        phase
+      );
+      const actual = await systemUnderTest.getDateOfPhase(
+        Ephem.Moon,
+        phase,
+        start
+      );
+      totals.push(actual.jd + actual.offset);
+      const fraction = await systemUnderTest.getIlluminatedFraction(
+        Ephem.Moon,
+        actual
+      );
+      if (phase === 0) expect(fraction).toBeLessThan(0.01);
+      if (phase === 1) expect(fraction).toBeCloseTo(0.5, 2);
+      if (phase === 2) expect(fraction).toBeGreaterThan(0.99);
+      if (phase === 3) expect(fraction).toBeCloseTo(0.5, 2);
+    }
+    expect(totals[2]).toBeLessThan(totals[3]);
+    expect(totals[3]).toBeLessThan(totals[0]);
+    expect(totals[0]).toBeLessThan(totals[1]);
+  });
+});
+
+describe(`getIlluminatedFraction`, () => {
+  const systemUnderTest = new Astronomy(ephem);
+
+  // NASA/JPL Horizons observer table (QUANTITIES=10) at 1992-Dec-20 00:00 UTC:
+  // Illu% = 64.66139, S-T-O = 72.9528 degrees.
+  it(`matches Horizons for Venus on December 20, 1992`, async () => {
+    const actual = await systemUnderTest.getIlluminatedFraction(
+      Ephem.Venus,
+      new JulianDate(2448976, 0.5)
+    );
+    expect(Math.abs(actual * 100 - 64.66139)).toBeLessThan(0.01);
+  });
+
+  it(`is one for the Sun`, async () => {
+    const actual = await systemUnderTest.getIlluminatedFraction(
+      Ephem.Sun,
+      new JulianDate(2448976, 0.5)
+    );
+    expect(actual).toBeCloseTo(1, 12);
+  });
+});
