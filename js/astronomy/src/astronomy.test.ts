@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Ephem, Ephemerides, JulianDate } from '@tsastronomy/ephemerides';
+import { TSOFA } from '@tsastro/tsofa';
 import { Astronomy } from './astronomy';
 import { EquatorialCoordinates } from './EquatorialCoordinates';
 import { Place } from './Place';
@@ -12,6 +13,16 @@ const identityMatrix = [
   [0, 1, 0],
   [0, 0, 1],
 ];
+
+/**
+ * Convert a UTC Julian Date to Terrestrial Time (within a few ms of TDB).
+ * @param jd - The UTC Julian Date.
+ * @returns The Julian Date in TT.
+ */
+const utcJulianDateToTt = (jd: number): JulianDate => {
+  const tai = TSOFA.jauUtctai(jd, 0);
+  return new JulianDate(tai.djm0, tai.djm1 + TSOFA.TTMTAI_$LI$() / 86400);
+};
 
 describe(`getGeometricPlace`, () => {
   const systemUnderTest = new Astronomy(ephem);
@@ -166,14 +177,14 @@ describe(`convertToEquatorialCoordinates`, () => {
   //
   // Horizons notes its apparent RA/Dec uses the EOP-corrected IAU 76/80 frame, whose RA
   // origin is offset -53 mas from the IAU 2006/2000A P&N frame used here; the expected RA
-  // adds that 53 mas back. Horizons observer-table times are UTC; TT-UTC on this date was
-  // 59.184 s (TAI-UTC = 27 s), so the JulianDate below is 0h UTC expressed in TT/TDB.
+  // adds that 53 mas back. Horizons observer-table times are UTC, so the JulianDate below is
+  // 0h UTC converted to TT with TSOFA (TAI-UTC = 27 s, TT-TAI = 32.184 s on this date).
   //
   // SuperNOVAS reference: python3 scripts/supernovas_equatorial_positions.py de441.bsp Venus 2448976.5
   it(`converts the apparent place to true-of-date RA/Dec (Horizons)`, async () => {
     const place = await systemUnderTest.getApparentPlace(
       Ephem.Venus,
-      new JulianDate(2448976, 0.5 + 59.184 / 86400)
+      utcJulianDateToTt(2448976.5)
     );
     const actual = systemUnderTest.convertToEquatorialCoordinates(
       place.position
@@ -215,15 +226,15 @@ describe(`convertToEquatorialCoordinates`, () => {
   // RA = 316.272432628 deg, DEC = -18.859875235 deg.
   // https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=%27299%27&EPHEM_TYPE=%27OBSERVER%27&CENTER=%27500@399%27&TLIST=%272448976.5%27&TLIST_TYPE=%27JD%27&QUANTITIES=%271%27&ANG_FORMAT=%27DEG%27&CSV_FORMAT=%27YES%27&OBJ_DATA=%27NO%27&EXTRA_PREC=%27YES%27
   //
-  // Horizons observer-table times are UTC; TT-UTC on this date was 59.184 s (TAI-UTC = 27 s),
-  // so the JulianDate below is 0h UTC expressed in TT/TDB. No precession-nutation rotation is
-  // applied: the astrometric vector is already ICRF/J2000.
+  // Horizons observer-table times are UTC, so the JulianDate below is 0h UTC converted to TT
+  // with TSOFA (TAI-UTC = 27 s, TT-TAI = 32.184 s on this date). No precession-nutation
+  // rotation is applied: the astrometric vector is already ICRF/J2000.
   //
   // SuperNOVAS reference: python3 scripts/supernovas_equatorial_positions.py de441.bsp Venus 2448976.5
   it(`converts the astrometric place to ICRF/J2000 RA/Dec (Horizons)`, async () => {
     const place = await systemUnderTest.getAstrometricPlace(
       Ephem.Venus,
-      new JulianDate(2448976, 0.5 + 59.184 / 86400)
+      utcJulianDateToTt(2448976.5)
     );
     const actual = systemUnderTest.convertToEquatorialCoordinates(
       place.position
