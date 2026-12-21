@@ -1,8 +1,8 @@
-[**ephemerides**](../README.md)
+[**@tsastronomy/ephemerides**](../README.md)
 
 ---
 
-[ephemerides](../README.md) / JulianDate
+[@tsastronomy/ephemerides](../README.md) / JulianDate
 
 # Class: JulianDate
 

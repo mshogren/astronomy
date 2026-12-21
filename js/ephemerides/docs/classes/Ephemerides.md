@@ -1,8 +1,8 @@
-[**ephemerides**](../README.md)
+[**@tsastronomy/ephemerides**](../README.md)
 
 ---
 
-[ephemerides](../README.md) / Ephemerides
+[@tsastronomy/ephemerides](../README.md) / Ephemerides
 
 # Class: Ephemerides
 

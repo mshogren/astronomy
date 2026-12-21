@@ -1,8 +1,8 @@
-[**ephemerides**](../README.md)
+[**@tsastronomy/ephemerides**](../README.md)
 
 ---
 
-[ephemerides](../README.md) / Ephem
+[@tsastronomy/ephemerides](../README.md) / Ephem
 
 # Enumeration: Ephem
 
