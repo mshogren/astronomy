@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Ephem, Ephemerides, JulianDate } from '@tsastronomy/ephemerides';
+import { TSOFA } from '@tsastro/tsofa';
 import { Astronomy } from './astronomy';
 import { EquatorialCoordinates } from './EquatorialCoordinates';
 import { Place } from './Place';
@@ -173,7 +174,7 @@ describe(`convertToEquatorialCoordinates`, () => {
   it(`converts the apparent place to true-of-date RA/Dec (Horizons)`, async () => {
     const place = await systemUnderTest.getApparentPlace(
       Ephem.Venus,
-      systemUnderTest.utcJulianDateToTt(2448976.5)
+      systemUnderTest.utcJulianDateToTt(new JulianDate(2448976, 0.5))
     );
     const actual = systemUnderTest.convertToEquatorialCoordinates(
       place.position
@@ -223,7 +224,7 @@ describe(`convertToEquatorialCoordinates`, () => {
   it(`converts the astrometric place to ICRF/J2000 RA/Dec (Horizons)`, async () => {
     const place = await systemUnderTest.getAstrometricPlace(
       Ephem.Venus,
-      systemUnderTest.utcJulianDateToTt(2448976.5)
+      systemUnderTest.utcJulianDateToTt(new JulianDate(2448976, 0.5))
     );
     const actual = systemUnderTest.convertToEquatorialCoordinates(
       place.position
@@ -531,6 +532,226 @@ describe(`getRiseTransitSet (Date)`, () => {
         new Date('not a date'),
         42,
         -71
+      )
+    ).rejects.toThrow(RangeError);
+  });
+});
+
+describe(`getApproximateDateOfNextMoonPhase`, () => {
+  const systemUnderTest = new Astronomy(ephem);
+  const ttStart = (date: Date): JulianDate => {
+    const utc = systemUnderTest.dateToJulianDate(date);
+    return systemUnderTest.utcJulianDateToTt(utc);
+  };
+  const ttToUtcMs = (jd: number, iy: number, im: number, id: number): number =>
+    (jd - systemUnderTest.unixEpochJulianDate) *
+      systemUnderTest.dayseconds *
+      1000 -
+    (TSOFA.jauDat(iy, im, id, 0) + TSOFA.TTMTAI_$LI$()) * 1000;
+
+  // Meeus, Astronomical Algorithms, chapter 49, example 49.a: New Moon of 1977 February 18
+  // at 3h37m42s TD (JDE 2443192.65118).
+  it(`approximates the 1977 February new moon within a day`, () => {
+    const date = new Date(Date.UTC(1977, 1, 1));
+    const actual = systemUnderTest.getApproximateDateOfNextMoonPhase(
+      ttStart(date),
+      0
+    );
+    expect(actual).toBeInstanceOf(JulianDate);
+    expect(Math.abs(actual.jd + actual.offset - 2443192.65118)).toBeLessThan(1);
+
+    const actualDate = systemUnderTest.getApproximateDateOfNextMoonPhase(
+      date,
+      0
+    );
+    expect(actualDate).toBeInstanceOf(Date);
+    expect(
+      Math.abs(
+        actualDate.getTime() - ttToUtcMs(actual.jd + actual.offset, 1977, 2, 18)
+      )
+    ).toBeLessThan(2000);
+  });
+
+  it(`returns the next occurrence of each phase after the date`, () => {
+    const date = new Date(Date.UTC(2026, 11, 21));
+    const start = ttStart(date);
+    for (const phase of [0, 1, 2, 3]) {
+      const actual = systemUnderTest.getApproximateDateOfNextMoonPhase(
+        start,
+        phase
+      );
+      expect(actual).toBeInstanceOf(JulianDate);
+      const total = actual.jd + actual.offset;
+      expect(total).toBeGreaterThan(start.jd + start.offset);
+      expect(total - (start.jd + start.offset)).toBeLessThan(30);
+      expect(Number.isInteger(actual.jd)).toBe(true);
+      expect(actual.offset).toBeGreaterThanOrEqual(0);
+      expect(actual.offset).toBeLessThan(1);
+
+      const actualDate = systemUnderTest.getApproximateDateOfNextMoonPhase(
+        date,
+        phase
+      );
+      expect(actualDate).toBeInstanceOf(Date);
+      expect(actualDate.getTime()).toBeGreaterThan(date.getTime());
+      expect(actualDate.getTime() - date.getTime()).toBeLessThan(
+        30 * 86400 * 1000
+      );
+    }
+  });
+
+  it(`skips to the next lunation when the date is just after a new moon`, () => {
+    const afterNewMoon = new Date(Date.UTC(2027, 0, 8));
+    const actual = systemUnderTest.getApproximateDateOfNextMoonPhase(
+      afterNewMoon,
+      0
+    );
+    expect(actual).toBeInstanceOf(Date);
+    expect(
+      (actual.getTime() - afterNewMoon.getTime()) / (86400 * 1000)
+    ).toBeGreaterThan(20);
+  });
+
+  it(`rejects an invalid Date`, () => {
+    expect(() =>
+      systemUnderTest.getApproximateDateOfNextMoonPhase(
+        new Date('not a date'),
+        0
+      )
+    ).toThrow(RangeError);
+  });
+});
+
+describe(`getDateOfPhase`, () => {
+  const systemUnderTest = new Astronomy(ephem);
+  const ttStart = (date: Date): JulianDate => {
+    const utc = systemUnderTest.dateToJulianDate(date);
+    return systemUnderTest.utcJulianDateToTt(utc);
+  };
+
+  // Meeus, Astronomical Algorithms, chapter 49, example 49.a: New Moon of 1977 February 18
+  // at 3h37m42s TD (JDE 2443192.65118).
+  it(`matches Meeus's 1977 February new moon example`, async () => {
+    const date = new Date(Date.UTC(1977, 1, 1));
+    const estimate = systemUnderTest.getApproximateDateOfNextMoonPhase(
+      ttStart(date),
+      0
+    );
+    const actual = await systemUnderTest.getDateOfPhase(
+      Ephem.Moon,
+      0,
+      estimate
+    );
+    expect(actual).toBeInstanceOf(JulianDate);
+    expect(actual.jd + actual.offset).toBeCloseTo(2443192.65118, 4);
+
+    const estimateDate = systemUnderTest.getApproximateDateOfNextMoonPhase(
+      date,
+      0
+    );
+    const actualDate = await systemUnderTest.getDateOfPhase(
+      Ephem.Moon,
+      0,
+      estimateDate
+    );
+    expect(actualDate).toBeInstanceOf(Date);
+    const expectedUtcMs =
+      (actual.jd + actual.offset - systemUnderTest.unixEpochJulianDate) *
+        systemUnderTest.dayseconds *
+        1000 -
+      (TSOFA.jauDat(1977, 2, 18, 0) + TSOFA.TTMTAI_$LI$()) * 1000;
+    expect(Math.abs(actualDate.getTime() - expectedUtcMs)).toBeLessThan(2000);
+  });
+
+  // For the next occurrences after 2026 December 21: full moon on December 24, last quarter
+  // on December 30, new moon on 2027 January 7, and first quarter on January 15.
+  it(`finds the next Moon phases in order with matching illuminated fractions`, async () => {
+    const date = new Date(Date.UTC(2026, 11, 21));
+    const start = ttStart(date);
+    const totals: number[] = [];
+    for (const phase of [0, 1, 2, 3]) {
+      const estimate = systemUnderTest.getApproximateDateOfNextMoonPhase(
+        start,
+        phase
+      );
+      const actual = await systemUnderTest.getDateOfPhase(
+        Ephem.Moon,
+        phase,
+        estimate
+      );
+      expect(actual).toBeInstanceOf(JulianDate);
+      totals.push(actual.jd + actual.offset);
+      const fraction = await systemUnderTest.getIlluminatedFraction(
+        Ephem.Moon,
+        actual
+      );
+      if (phase === 0) expect(fraction).toBeLessThan(0.01);
+      if (phase === 1) expect(fraction).toBeCloseTo(0.5, 2);
+      if (phase === 2) expect(fraction).toBeGreaterThan(0.99);
+      if (phase === 3) expect(fraction).toBeCloseTo(0.5, 2);
+    }
+    expect(totals[2]).toBeLessThan(totals[3]);
+    expect(totals[3]).toBeLessThan(totals[0]);
+    expect(totals[0]).toBeLessThan(totals[1]);
+
+    const estimateDate = systemUnderTest.getApproximateDateOfNextMoonPhase(
+      date,
+      0
+    );
+    const actualDate = await systemUnderTest.getDateOfPhase(
+      Ephem.Moon,
+      0,
+      estimateDate
+    );
+    expect(actualDate).toBeInstanceOf(Date);
+    expect(actualDate.getTime()).toBeGreaterThan(date.getTime());
+  });
+
+  it(`rejects an invalid Date`, async () => {
+    await expect(
+      systemUnderTest.getDateOfPhase(Ephem.Moon, 0, new Date('not a date'))
+    ).rejects.toThrow(RangeError);
+  });
+});
+
+describe(`getIlluminatedFraction`, () => {
+  const systemUnderTest = new Astronomy(ephem);
+
+  // NASA/JPL Horizons observer table (QUANTITIES=10) at 1992-Dec-20 00:00 UTC:
+  // Illu% = 64.66139, S-T-O = 72.9528 degrees.
+  it(`matches Horizons for Venus on December 20, 1992`, async () => {
+    const actual = await systemUnderTest.getIlluminatedFraction(
+      Ephem.Venus,
+      systemUnderTest.utcJulianDateToTt(new JulianDate(2448976, 0.5))
+    );
+    expect(Math.abs(actual * 100 - 64.66139)).toBeLessThan(0.01);
+
+    const actualDate = await systemUnderTest.getIlluminatedFraction(
+      Ephem.Venus,
+      new Date(Date.UTC(1992, 11, 20))
+    );
+    expect(Math.abs(actualDate * 100 - 64.66139)).toBeLessThan(0.01);
+  });
+
+  it(`is one for the Sun`, async () => {
+    const actual = await systemUnderTest.getIlluminatedFraction(
+      Ephem.Sun,
+      systemUnderTest.utcJulianDateToTt(new JulianDate(2448976, 0.5))
+    );
+    expect(actual).toBeCloseTo(1, 12);
+
+    const actualDate = await systemUnderTest.getIlluminatedFraction(
+      Ephem.Sun,
+      new Date(Date.UTC(1992, 11, 20))
+    );
+    expect(actualDate).toBeCloseTo(1, 12);
+  });
+
+  it(`rejects an invalid Date`, async () => {
+    await expect(
+      systemUnderTest.getIlluminatedFraction(
+        Ephem.Venus,
+        new Date('not a date')
       )
     ).rejects.toThrow(RangeError);
   });
