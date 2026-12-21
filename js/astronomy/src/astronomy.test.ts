@@ -265,7 +265,7 @@ describe(`getRiseTransitSet`, () => {
   // Meeus, Astronomical Algorithms, chapter 15, example 15.a:
   // Venus on 1988 March 20 at Boston (longitude 71°05' W, latitude 42°20' N).
   it(`matches Meeus's worked example for Venus at Boston`, async () => {
-    const start = new JulianDate(2447239, 0.9);
+    const start = new JulianDate(2447239, 0.75);
     const { rise, transit, set } = await systemUnderTest.getRiseTransitSet(
       Ephem.Venus,
       start,
