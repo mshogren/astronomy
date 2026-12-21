@@ -105,6 +105,14 @@ export class Ephemerides {
   }
 
   /**
+   * The equatorial radius of Earth from the ephemeris header.
+   * @returns The equatorial radius in kilometers (km).
+   */
+  get earthRadius(): number {
+    return this.series?.header?.constants.get('RE') ?? 6378.1366;
+  }
+
+  /**
    * Executes all the test cases JPL provided with this development ephemerides series.
    * @returns A promise that resolves to a summary of the test results.
    */
