@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { Ephem, Ephemerides, JulianDate } from '@tsastronomy/ephemerides';
-import { TSOFA } from '@tsastro/tsofa';
 import { Astronomy } from './astronomy';
 import { EquatorialCoordinates } from './EquatorialCoordinates';
 import { Place } from './Place';
@@ -13,16 +12,6 @@ const identityMatrix = [
   [0, 1, 0],
   [0, 0, 1],
 ];
-
-/**
- * Convert a UTC Julian Date to Terrestrial Time (within a few ms of TDB).
- * @param jd - The UTC Julian Date.
- * @returns The Julian Date in TT.
- */
-const utcJulianDateToTt = (jd: number): JulianDate => {
-  const tai = TSOFA.jauUtctai(jd, 0);
-  return new JulianDate(tai.djm0, tai.djm1 + TSOFA.TTMTAI_$LI$() / 86400);
-};
 
 describe(`getGeometricPlace`, () => {
   const systemUnderTest = new Astronomy(ephem);
@@ -184,7 +173,7 @@ describe(`convertToEquatorialCoordinates`, () => {
   it(`converts the apparent place to true-of-date RA/Dec (Horizons)`, async () => {
     const place = await systemUnderTest.getApparentPlace(
       Ephem.Venus,
-      utcJulianDateToTt(2448976.5)
+      systemUnderTest.utcJulianDateToTt(2448976.5)
     );
     const actual = systemUnderTest.convertToEquatorialCoordinates(
       place.position
@@ -234,7 +223,7 @@ describe(`convertToEquatorialCoordinates`, () => {
   it(`converts the astrometric place to ICRF/J2000 RA/Dec (Horizons)`, async () => {
     const place = await systemUnderTest.getAstrometricPlace(
       Ephem.Venus,
-      utcJulianDateToTt(2448976.5)
+      systemUnderTest.utcJulianDateToTt(2448976.5)
     );
     const actual = systemUnderTest.convertToEquatorialCoordinates(
       place.position
