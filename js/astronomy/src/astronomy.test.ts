@@ -12,7 +12,6 @@ const identityMatrix = [
   [0, 1, 0],
   [0, 0, 1],
 ];
-const degToRad = Math.PI / 180;
 
 describe(`getGeometricPlace`, () => {
   const systemUnderTest = new Astronomy(ephem);
@@ -179,9 +178,10 @@ describe(`convertToEquatorialCoordinates`, () => {
     const actual = systemUnderTest.convertToEquatorialCoordinates(
       place.position
     );
-    const arcsecToRad = degToRad / 3600;
-    const expectedRa = 316.173514509 * degToRad + 53 * 1e-3 * arcsecToRad;
-    const expectedDec = -18.887764592 * degToRad;
+    const arcsecToRad = systemUnderTest.degToRad / 3600;
+    const expectedRa =
+      316.173514509 * systemUnderTest.degToRad + 53 * 1e-3 * arcsecToRad;
+    const expectedDec = -18.887764592 * systemUnderTest.degToRad;
     expect(actual).toBeCloseToEquatorialCoordinates(
       new EquatorialCoordinates(expectedRa, expectedDec),
       5e-9
@@ -200,8 +200,8 @@ describe(`convertToEquatorialCoordinates`, () => {
     const actual = systemUnderTest.convertToEquatorialCoordinates(
       place.position
     );
-    const expectedRa = 316.17273894 * degToRad;
-    const expectedDec = -18.888011707 * degToRad;
+    const expectedRa = 316.17273894 * systemUnderTest.degToRad;
+    const expectedDec = -18.888011707 * systemUnderTest.degToRad;
     expect(actual).toBeCloseToEquatorialCoordinates(
       new EquatorialCoordinates(expectedRa, expectedDec),
       5e-9
@@ -228,8 +228,8 @@ describe(`convertToEquatorialCoordinates`, () => {
     const actual = systemUnderTest.convertToEquatorialCoordinates(
       place.position
     );
-    const expectedRa = 316.272432628 * degToRad;
-    const expectedDec = -18.859875235 * degToRad;
+    const expectedRa = 316.272432628 * systemUnderTest.degToRad;
+    const expectedDec = -18.859875235 * systemUnderTest.degToRad;
     expect(actual).toBeCloseToEquatorialCoordinates(
       new EquatorialCoordinates(expectedRa, expectedDec),
       5e-9
@@ -248,8 +248,8 @@ describe(`convertToEquatorialCoordinates`, () => {
     const actual = systemUnderTest.convertToEquatorialCoordinates(
       place.position
     );
-    const expectedRa = 316.271642647 * degToRad;
-    const expectedDec = -18.860122629 * degToRad;
+    const expectedRa = 316.271642647 * systemUnderTest.degToRad;
+    const expectedDec = -18.860122629 * systemUnderTest.degToRad;
     expect(actual).toBeCloseToEquatorialCoordinates(
       new EquatorialCoordinates(expectedRa, expectedDec),
       5e-9
@@ -259,7 +259,7 @@ describe(`convertToEquatorialCoordinates`, () => {
   });
 });
 
-describe(`getRiseTransitSet`, () => {
+describe(`getRiseTransitSet (JulianDate)`, () => {
   const systemUnderTest = new Astronomy(ephem);
 
   // Meeus, Astronomical Algorithms, chapter 15, example 15.a:
@@ -308,9 +308,10 @@ describe(`getRiseTransitSet`, () => {
 
 describe(`getRiseTransitSet (Date)`, () => {
   const systemUnderTest = new Astronomy(ephem);
-  const JD_UNIX_EPOCH = 2440587.5;
-  const MS_PER_DAY = 86400000;
-  const dateToMs = (jd: number): number => (jd - JD_UNIX_EPOCH) * MS_PER_DAY;
+  const dateToMs = (jd: number): number =>
+    (jd - systemUnderTest.unixEpochJulianDate) *
+    systemUnderTest.dayseconds *
+    1000;
 
   it(`matches Meeus's worked example for Venus at Boston`, async () => {
     const start = new Date(dateToMs(2447240.5));
@@ -325,13 +326,13 @@ describe(`getRiseTransitSet (Date)`, () => {
     expect(actual.set).toBeInstanceOf(Date);
     expect(
       Math.abs(actual.rise!.getTime() - dateToMs(2447241.01765833))
-    ).toBeLessThan(5000);
+    ).toBeLessThan(500);
     expect(
       Math.abs(actual.transit.getTime() - dateToMs(2447241.31979167))
-    ).toBeLessThan(5000);
+    ).toBeLessThan(500);
     expect(
       Math.abs(actual.set!.getTime() - dateToMs(2447240.62129167))
-    ).toBeLessThan(5000);
+    ).toBeLessThan(500);
   });
 
   it(`treats a local-midnight Date as that instant`, async () => {
@@ -350,7 +351,11 @@ describe(`getRiseTransitSet (Date)`, () => {
       -(71 + 5 / 60)
     );
     const toMs = (jd: JulianDate | null): number =>
-      jd === null ? NaN : (jd.jd + jd.offset - JD_UNIX_EPOCH) * MS_PER_DAY;
+      jd === null
+        ? NaN
+        : (jd.jd + jd.offset - systemUnderTest.unixEpochJulianDate) *
+          systemUnderTest.dayseconds *
+          1000;
     expect(
       Math.abs(fromDate.rise!.getTime() - toMs(fromJulianDate.rise))
     ).toBeLessThan(1);

@@ -25,18 +25,28 @@ import { RiseTransitSet } from './RiseTransitSet';
 
 export { EquatorialCoordinates, Place, RiseTransitSet };
 
-const TWO_PI = TSOFA.D2PI_$LI$();
-const DEG_TO_RAD = TSOFA.DD2R_$LI$();
-
 /**
  * This class implements miscellaneous methods to calculate planetary and solar system phenomena.
  */
 export class Astronomy {
+  /**
+   * Seconds per day.
+   */
+  dayseconds: number;
+
+  /**
+   * Degrees to radians.
+   */
+  degToRad: number;
+
+  /**
+   * Julian Date at the Unix epoch (1970-01-01T00:00:00Z).
+   */
+  unixEpochJulianDate: number;
+
   private clight: number;
 
   private clightkmday: number;
-
-  private dayseconds: number;
 
   /**
    * Factor for the deflection formula: turns a gravitational parameter in AU^3/day^2 and a
@@ -49,18 +59,23 @@ export class Astronomy {
   /** Below this separation (1e-6 AU) no deflection is applied. */
   private minDeflectDistance: number;
 
+  private twoPi: number;
+
   /**
    * Initializes a new instance of the Ephemerides class.
    * @param ephem - The implementation of JPL Development Ephemerides to use.
    */
   constructor(ephem: Ephemerides) {
-    this.dayseconds = 86400;
-    this.ephem = ephem;
+    this.degToRad = TSOFA.DD2R_$LI$();
+    this.dayseconds = TSOFA.DAYSEC_$LI$();
     this.clight = ephem.clight / 1000;
     this.clightkmday = this.dayseconds * this.clight;
     this.deflectionFactor =
       (2.0 * ephem.au ** 3) / (this.dayseconds ** 2 * this.clight ** 2);
+    this.ephem = ephem;
     this.minDeflectDistance = ephem.au * 1e-6;
+    this.twoPi = TSOFA.D2PI_$LI$();
+    this.unixEpochJulianDate = 2440587.5;
   }
 
   /**
@@ -74,6 +89,18 @@ export class Astronomy {
   convertToEquatorialCoordinates(position: number[]): EquatorialCoordinates {
     const { alpha, delta } = TSOFA.jauC2s(position);
     return new EquatorialCoordinates(TSOFA.jauAnp(alpha), delta);
+  }
+
+  /**
+   * Calculates the Julian Date from a given `Date` object.
+   * @param date - The date to convert.
+   * @returns A `JulianDate`.
+   */
+  dateToJulianDate(date: Date): JulianDate {
+    const jd =
+      date.getTime() / (this.dayseconds * 1000) + this.unixEpochJulianDate;
+    const integer = Math.floor(jd);
+    return new JulianDate(integer, jd - integer);
   }
 
   /**
@@ -357,15 +384,15 @@ export class Astronomy {
       }
       const result = await this.computeRiseTransitSet(
         body,
-        dateToJulianDate(time),
+        this.dateToJulianDate(time),
         latitude,
         longitude,
         standardAltitude
       );
       return new RiseTransitSet<Date>(
-        result.rise === null ? null : julianDateToDate(result.rise),
-        julianDateToDate(result.transit),
-        result.set === null ? null : julianDateToDate(result.set)
+        result.rise === null ? null : this.julianDateToDate(result.rise),
+        this.julianDateToDate(result.transit),
+        result.set === null ? null : this.julianDateToDate(result.set)
       );
     }
     return this.computeRiseTransitSet(
@@ -374,6 +401,19 @@ export class Astronomy {
       latitude,
       longitude,
       standardAltitude
+    );
+  }
+
+  /**
+   * Calculates the Date from a given `JulianDate` object.
+   * @param julianDate - The `JulianDate` to convert.
+   * @returns A `Date`.
+   */
+  julianDateToDate(julianDate: JulianDate): Date {
+    return new Date(
+      (julianDate.jd - this.unixEpochJulianDate + julianDate.offset) *
+        this.dayseconds *
+        1000
     );
   }
 
@@ -399,10 +439,10 @@ export class Astronomy {
     longitude: number,
     standardAltitude?: number
   ): Promise<RiseTransitSet<JulianDate>> {
-    const phi = latitude * DEG_TO_RAD;
-    const lambda = longitude * DEG_TO_RAD;
+    const phi = latitude * this.degToRad;
+    const lambda = longitude * this.degToRad;
     const h0 =
-      (standardAltitude ?? this.defaultStandardAltitude(body)) * DEG_TO_RAD;
+      (standardAltitude ?? this.defaultStandardAltitude(body)) * this.degToRad;
 
     // Apparent right ascension and declination, in the true equator and equinox of date,
     // at the previous, current and next day (Meeus's interpolation data).
@@ -429,7 +469,7 @@ export class Astronomy {
     );
     // Rate of increase of apparent sidereal time over the day: one full turn plus the part
     // not wrapped by the angle normalisation.
-    const omega = TWO_PI + TSOFA.jauAnp(thetaNext - theta0);
+    const omega = this.twoPi + TSOFA.jauAnp(thetaNext - theta0);
 
     // Interpolate RA (unwrapped) and dec for a fraction n of the day (Meeus eq. 3.3).
     const interpolate = (
@@ -450,10 +490,10 @@ export class Astronomy {
     const H0 = crossesHorizon ? Math.acos(cosH0) : 0;
 
     // Initial estimates in days after the start of the window (Meeus's m0, m1, m2).
-    const m0 = normalizeDay((current.ra - theta0 - lambda) / TWO_PI);
+    const m0 = this.normalizeDay((current.ra - theta0 - lambda) / this.twoPi);
     let transitTime = m0;
-    let riseTime = normalizeDay(m0 - H0 / TWO_PI);
-    let setTime = normalizeDay(m0 + H0 / TWO_PI);
+    let riseTime = this.normalizeDay(m0 - H0 / this.twoPi);
+    let setTime = this.normalizeDay(m0 + H0 / this.twoPi);
 
     // Repeat Meeus's correction procedure twice.
     for (let i = 0; i < 2; i++) {
@@ -466,7 +506,7 @@ export class Astronomy {
       const transitH = TSOFA.jauAnpm(
         theta0 + omega * transitTime + lambda - transitRa
       );
-      transitTime += -transitH / TWO_PI;
+      transitTime += -transitH / this.twoPi;
 
       if (!crossesHorizon) continue;
 
@@ -481,7 +521,7 @@ export class Astronomy {
         );
         const delta =
           (altitude - h0) /
-          (TWO_PI * Math.cos(dec) * Math.cos(phi) * Math.sin(H));
+          (this.twoPi * Math.cos(dec) * Math.cos(phi) * Math.sin(H));
         if (kind === 'rise') riseTime += delta;
         else setTime += delta;
       }
@@ -501,23 +541,8 @@ export class Astronomy {
     if (body === Ephem.Moon) return 0.125;
     return -0.5667;
   }
-}
 
-function normalizeDay(fraction: number): number {
-  return TSOFA.jauAnp(fraction * TWO_PI) / TWO_PI;
-}
-
-/** Julian Date at the Unix epoch (1970-01-01T00:00:00Z). */
-const UNIX_EPOCH_JULIAN_DATE = 2440587.5;
-
-function dateToJulianDate(date: Date): JulianDate {
-  const jd = date.getTime() / 86400000 + UNIX_EPOCH_JULIAN_DATE;
-  const integer = Math.floor(jd);
-  return new JulianDate(integer, jd - integer);
-}
-
-function julianDateToDate(julianDate: JulianDate): Date {
-  return new Date(
-    (julianDate.jd - UNIX_EPOCH_JULIAN_DATE + julianDate.offset) * 86400000
-  );
+  private normalizeDay(fraction: number): number {
+    return TSOFA.jauAnp(fraction * this.twoPi) / this.twoPi;
+  }
 }
