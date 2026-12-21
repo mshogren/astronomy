@@ -74,13 +74,31 @@ The speed of light.
 
 The speed of light in m/s.
 
+---
+
+### earthRadius
+
+#### Get Signature
+
+> **get** **earthRadius**(): `number`
+
+Defined in: [ephemerides.ts:111](https://github.com/mshogren/astronomy/blob/main/js/ephemerides/src/ephemerides.ts#L111)
+
+The equatorial radius of Earth from the ephemeris header.
+
+##### Returns
+
+`number`
+
+The equatorial radius in kilometers (km).
+
 ## Methods
 
 ### executeTestCases()
 
 > **executeTestCases**(): `Promise`\<`TestSummary`\>
 
-Defined in: [ephemerides.ts:110](https://github.com/mshogren/astronomy/blob/main/js/ephemerides/src/ephemerides.ts#L110)
+Defined in: [ephemerides.ts:119](https://github.com/mshogren/astronomy/blob/main/js/ephemerides/src/ephemerides.ts#L119)
 
 Executes all the test cases JPL provided with this development ephemerides series.
 
@@ -96,7 +114,7 @@ A promise that resolves to a summary of the test results.
 
 > **getEphemeris**(`ephem`, `julianDate`): `Promise`\<`number`[]\>
 
-Defined in: [ephemerides.ts:145](https://github.com/mshogren/astronomy/blob/main/js/ephemerides/src/ephemerides.ts#L145)
+Defined in: [ephemerides.ts:154](https://github.com/mshogren/astronomy/blob/main/js/ephemerides/src/ephemerides.ts#L154)
 
 Calculate ephemeris for planetary and solar system phenomena.
 
@@ -119,3 +137,27 @@ A julian date to calculate the ephemeris for.
 `Promise`\<`number`[]\>
 
 A promise that resolves to an array of position and velocity coordinates.
+
+---
+
+### getGravitationalParameter()
+
+> **getGravitationalParameter**(`body`): `Promise`\<`number`\>
+
+Defined in: [ephemerides.ts:184](https://github.com/mshogren/astronomy/blob/main/js/ephemerides/src/ephemerides.ts#L184)
+
+The gravitational parameter of a solar-system body from the ephemeris header.
+
+#### Parameters
+
+##### body
+
+[`Ephem`](../enumerations/Ephem.md)
+
+The solar-system body.
+
+#### Returns
+
+`Promise`\<`number`\>
+
+The gravitational parameter of the body in astronomical units cubed per Julian day squared.
