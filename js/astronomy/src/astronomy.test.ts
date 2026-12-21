@@ -258,3 +258,50 @@ describe(`convertToEquatorialCoordinates`, () => {
     expect(actual.ra).toBeLessThan(2 * Math.PI);
   });
 });
+
+describe(`getRiseTransitSet`, () => {
+  const systemUnderTest = new Astronomy(ephem);
+
+  // Meeus, Astronomical Algorithms, chapter 15, example 15.a:
+  // Venus on 1988 March 20 at Boston (longitude 71°05' W, latitude 42°20' N).
+  it(`matches Meeus's worked example for Venus at Boston`, async () => {
+    const start = new JulianDate(2447239, 0.75);
+    const { rise, transit, set } = await systemUnderTest.getRiseTransitSet(
+      Ephem.Venus,
+      start,
+      42 + 20 / 60,
+      -(71 + 5 / 60)
+    );
+    expect(rise).not.toBeNull();
+    expect(set).not.toBeNull();
+    expect(rise!.jd + rise!.offset).toBeCloseTo(2447240.018656, 4);
+    expect(transit.jd + transit.offset).toBeCloseTo(2447240.319615, 4);
+    expect(set!.jd + set!.offset).toBeCloseTo(2447240.621275, 4);
+  });
+
+  it(`returns null rise and set when the Sun is circumpolar`, async () => {
+    const start = new JulianDate(2461212, 0.5);
+    const actual = await systemUnderTest.getRiseTransitSet(
+      Ephem.Sun,
+      start,
+      80,
+      15
+    );
+    expect(actual.rise).toBeNull();
+    expect(actual.set).toBeNull();
+    expect(actual.transit).not.toBeNull();
+  });
+
+  it(`returns null rise and set when the Sun never rises`, async () => {
+    const start = new JulianDate(2461395, 0.5);
+    const actual = await systemUnderTest.getRiseTransitSet(
+      Ephem.Sun,
+      start,
+      80,
+      15
+    );
+    expect(actual.rise).toBeNull();
+    expect(actual.set).toBeNull();
+    expect(actual.transit).not.toBeNull();
+  });
+});
