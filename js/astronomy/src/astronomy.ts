@@ -332,15 +332,17 @@ export class Astronomy {
    * coordinates and correcting for the altitude (or hour angle, for transit).
    * Times of rising and setting are null when the body does not cross the standard altitude
    * during the day (circumpolar or never rising above it); the transit is always returned.
-   * The Julian date is used for both the body's position and the Earth's rotation (the
-   * difference between TT and UT is not applied).
+   * The same Julian date sets the Earth's rotation (UT) and the daily positions (TD); ΔT is
+   * applied to the position interpolation as Meeus does (n = m + ΔT/86400, with ΔT from
+   * TSOFA for the date). For the Moon the default standard altitude uses that day's distance
+   * to compute the horizontal parallax (0.7275π - 0.5667°).
    * @param body - A target to calculate the rise, transit and set times for.
    * @param julianDate - The Julian date at the start of the 24-hour window.
    * @param latitude - The observer's geodetic latitude in degrees, north positive.
    * @param longitude - The observer's geodetic longitude in degrees, east positive.
    * @param standardAltitude - The altitude above which the body is considered to rise and below
-   *   which it sets, in degrees. Defaults to -0.8333 for the Sun, +0.125 for the Moon and
-   *   -0.5667 for other bodies (Meeus).
+   *   which it sets, in degrees. Defaults to -0.8333 for the Sun, a distance-dependent Meeus
+   *   parallax altitude for the Moon, and -0.5667 for other bodies.
    * @returns A promise that resolves to a RiseTransitSet of JulianDates.
    */
   async getRiseTransitSet(
@@ -360,8 +362,8 @@ export class Astronomy {
    * @param latitude - The observer's geodetic latitude in degrees, north positive.
    * @param longitude - The observer's geodetic longitude in degrees, east positive.
    * @param standardAltitude - The altitude above which the body is considered to rise and below
-   *   which it sets, in degrees. Defaults to -0.8333 for the Sun, +0.125 for the Moon and
-   *   -0.5667 for other bodies (Meeus).
+   *   which it sets, in degrees. Defaults to -0.8333 for the Sun, a distance-dependent Meeus
+   *   parallax altitude for the Moon, and -0.5667 for other bodies.
    * @returns A promise that resolves to a RiseTransitSet of Dates.
    */
   async getRiseTransitSet(
@@ -432,17 +434,20 @@ export class Astronomy {
 
   /**
    * The apparent right ascension and declination of a body referred to the true equator and
-   * equinox of date.
+   * equinox of date, with its apparent distance from the geocenter.
    * @param body - A target to calculate the coordinates for.
    * @param julianDate - A julian date to calculate the coordinates for.
-   * @returns The right ascension and declination, in radians.
+   * @returns The right ascension and declination in radians, and distance in km.
    */
   private async apparentEquatorial(
     body: Ephem,
     julianDate: JulianDate
-  ): Promise<EquatorialCoordinates> {
+  ): Promise<{ coordinates: EquatorialCoordinates; distance: number }> {
     const place = await this.getApparentPlace(body, julianDate);
-    return this.convertToEquatorialCoordinates(place.position);
+    return {
+      coordinates: this.convertToEquatorialCoordinates(place.position),
+      distance: TSOFA.jauPm(place.position),
+    };
   }
 
   private async computeRiseTransitSet(
@@ -454,20 +459,35 @@ export class Astronomy {
   ): Promise<RiseTransitSet<JulianDate>> {
     const phi = latitude * this.degToRad;
     const lambda = longitude * this.degToRad;
-    const h0 =
-      (standardAltitude ?? this.defaultStandardAltitude(body)) * this.degToRad;
 
     // Apparent right ascension and declination, in the true equator and equinox of date,
     // at the previous, current and next day (Meeus's interpolation data).
-    const previous = await this.apparentEquatorial(
-      body,
-      new JulianDate(julianDate.jd, julianDate.offset - 1)
-    );
-    const current = await this.apparentEquatorial(body, julianDate);
-    const next = await this.apparentEquatorial(
-      body,
-      new JulianDate(julianDate.jd, julianDate.offset + 1)
-    );
+    const previous = (
+      await this.apparentEquatorial(
+        body,
+        new JulianDate(julianDate.jd, julianDate.offset - 1)
+      )
+    ).coordinates;
+    const currentPlace = await this.apparentEquatorial(body, julianDate);
+    const current = currentPlace.coordinates;
+    const next = (
+      await this.apparentEquatorial(
+        body,
+        new JulianDate(julianDate.jd, julianDate.offset + 1)
+      )
+    ).coordinates;
+    const h0 =
+      (standardAltitude ??
+        this.defaultStandardAltitude(body, currentPlace.distance)) *
+      this.degToRad;
+
+    // Meeus interpolates the 0h TD positions at the TT day fraction n = m + ΔT/86400, where
+    // m is the UT fraction of the day and ΔT = TT - UT1. The same julianDate is used for the
+    // Earth's rotation (UT) and the positions (TD), so any difference in the TT epochs only
+    // enters through this offset.
+    const cal = TSOFA.jauJd2cal(julianDate.jd, julianDate.offset);
+    const deltaTDays =
+      TSOFA.jauDat(cal.iy, cal.im, cal.id, cal.fd) / this.dayseconds;
     const theta0 = TSOFA.jauGst06a(
       julianDate.jd,
       julianDate.offset,
@@ -514,7 +534,7 @@ export class Astronomy {
         previous.ra,
         current.ra,
         next.ra,
-        transitTime
+        transitTime + deltaTDays
       );
       const transitH = TSOFA.jauAnpm(
         theta0 + omega * transitTime + lambda - transitRa
@@ -525,8 +545,9 @@ export class Astronomy {
 
       for (const kind of ['rise', 'set'] as const) {
         const m = kind === 'rise' ? riseTime : setTime;
-        const ra = interpolate(previous.ra, current.ra, next.ra, m);
-        const dec = interpolate(previous.dec, current.dec, next.dec, m);
+        const n = m + deltaTDays;
+        const ra = interpolate(previous.ra, current.ra, next.ra, n);
+        const dec = interpolate(previous.dec, current.dec, next.dec, n);
         const H = TSOFA.jauAnpm(theta0 + omega * m + lambda - ra);
         const altitude = Math.asin(
           Math.sin(phi) * Math.sin(dec) +
@@ -549,9 +570,17 @@ export class Astronomy {
     );
   }
 
-  private defaultStandardAltitude(body: Ephem): number {
+  private defaultStandardAltitude(body: Ephem, distanceKm: number): number {
     if (body === Ephem.Sun) return -0.8333;
-    if (body === Ephem.Moon) return 0.125;
+    if (body === Ephem.Moon) {
+      // Meeus ch. 15: h0 = 0.7275π - 0.5667°, where π is the horizontal parallax in degrees.
+      // Using the day's distance gives the parallax-dependent lunar standard altitude instead
+      // of a fixed mean value.
+      const parallaxDegrees =
+        Math.asin(Math.min(1, this.ephem.earthRadius / distanceKm)) /
+        this.degToRad;
+      return 0.7275 * parallaxDegrees - 0.5667;
+    }
     return -0.5667;
   }
 

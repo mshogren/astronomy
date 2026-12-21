@@ -346,7 +346,7 @@ An array of position coordinates.
 
 > **getRiseTransitSet**(`body`, `julianDate`, `latitude`, `longitude`, `standardAltitude?`): `Promise`\<[`RiseTransitSet`](RiseTransitSet.md)\<`JulianDate`\>\>
 
-Defined in: [astronomy.ts:346](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L346)
+Defined in: [astronomy.ts:348](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L348)
 
 Calculate the times at which a solar system body rises, transits and sets at an observer's
 location in the 24 hours starting at the given Julian date. The method follows Meeus,
@@ -356,8 +356,10 @@ altitude and hour angle, and the times are then refined twice by interpolating t
 coordinates and correcting for the altitude (or hour angle, for transit).
 Times of rising and setting are null when the body does not cross the standard altitude
 during the day (circumpolar or never rising above it); the transit is always returned.
-The Julian date is used for both the body's position and the Earth's rotation (the
-difference between TT and UT is not applied).
+The same Julian date sets the Earth's rotation (UT) and the daily positions (TD); ΔT is
+applied to the position interpolation as Meeus does (n = m + ΔT/86400, with ΔT from
+TSOFA for the date). For the Moon the default standard altitude uses that day's distance
+to compute the horizontal parallax (0.7275π - 0.5667°).
 
 ##### Parameters
 
@@ -390,8 +392,8 @@ The observer's geodetic longitude in degrees, east positive.
 `number`
 
 The altitude above which the body is considered to rise and below
-which it sets, in degrees. Defaults to -0.8333 for the Sun, +0.125 for the Moon and
--0.5667 for other bodies (Meeus).
+which it sets, in degrees. Defaults to -0.8333 for the Sun, a distance-dependent Meeus
+parallax altitude for the Moon, and -0.5667 for other bodies.
 
 ##### Returns
 
@@ -403,7 +405,7 @@ A promise that resolves to a RiseTransitSet of JulianDates.
 
 > **getRiseTransitSet**(`body`, `date`, `latitude`, `longitude`, `standardAltitude?`): `Promise`\<[`RiseTransitSet`](RiseTransitSet.md)\<`Date`\>\>
 
-Defined in: [astronomy.ts:367](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L367)
+Defined in: [astronomy.ts:369](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L369)
 
 Calculate the rise, transit and set times in the 24 hours starting at the given JavaScript
 `Date`, returning `Date` instances. A `Date` is an absolute instant, so a Date constructed
@@ -441,8 +443,8 @@ The observer's geodetic longitude in degrees, east positive.
 `number`
 
 The altitude above which the body is considered to rise and below
-which it sets, in degrees. Defaults to -0.8333 for the Sun, +0.125 for the Moon and
--0.5667 for other bodies (Meeus).
+which it sets, in degrees. Defaults to -0.8333 for the Sun, a distance-dependent Meeus
+parallax altitude for the Moon, and -0.5667 for other bodies.
 
 ##### Returns
 
@@ -456,7 +458,7 @@ A promise that resolves to a RiseTransitSet of Dates.
 
 > **julianDateToDate**(`julianDate`): `Date`
 
-Defined in: [astronomy.ts:412](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L412)
+Defined in: [astronomy.ts:414](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L414)
 
 Calculates the Date from a given `JulianDate` object.
 
@@ -480,7 +482,7 @@ A `Date`.
 
 > **utcJulianDateToTt**(`jd`): `JulianDate`
 
-Defined in: [astronomy.ts:425](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L425)
+Defined in: [astronomy.ts:427](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L427)
 
 Convert a UTC Julian Date to Terrestrial Time (within a few ms of TDB).
 

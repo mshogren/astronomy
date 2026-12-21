@@ -279,6 +279,34 @@ describe(`getRiseTransitSet (JulianDate)`, () => {
     expect(set!.jd + set!.offset).toBeCloseTo(2447240.621275, 4);
   });
 
+  // SuperNOVAS reference (scripts/supernovas_rise_set.py) for the Moon on 2026-12-17 at
+  // 53.55 N, 113.47 W, using the day's lunar parallax: with distance 391320.56 km the
+  // horizontal parallax is 0.933906 deg and Meeus's h0 = 0.7275*pi - 0.5667 = 0.112717 deg;
+  // the equivalent topocentric centre threshold is h0 - pi = -0.82119 deg, so:
+  //   python3 scripts/supernovas_rise_set.py de441.bsp Moon 2026-12-17 53.55 -113.47 \
+  //     --el -0.82119 --no-refraction
+  // gives rise 2461392.313256, transit 2461391.556393, set 2461391.817684.
+  it(`matches SuperNOVAS for the Moon with distance-dependent parallax and Delta-T`, async () => {
+    const start = new JulianDate(2461391, 0.5);
+    const actual = await systemUnderTest.getRiseTransitSet(
+      Ephem.Moon,
+      start,
+      53.55,
+      -113.47
+    );
+    expect(actual.rise).not.toBeNull();
+    expect(actual.set).not.toBeNull();
+    expect(actual.rise!.jd + actual.rise!.offset).toBeCloseTo(
+      2461392.313256,
+      4
+    );
+    expect(actual.transit.jd + actual.transit.offset).toBeCloseTo(
+      2461391.556393,
+      4
+    );
+    expect(actual.set!.jd + actual.set!.offset).toBeCloseTo(2461391.817684, 4);
+  });
+
   it(`returns null rise and set when the Sun is circumpolar`, async () => {
     const start = new JulianDate(2461212, 0.5);
     const actual = await systemUnderTest.getRiseTransitSet(
