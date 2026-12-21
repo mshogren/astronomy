@@ -418,6 +418,19 @@ export class Astronomy {
   }
 
   /**
+   * Convert a UTC Julian Date to Terrestrial Time (within a few ms of TDB).
+   * @param jd - The UTC Julian Date to convert.
+   * @returns The Julian Date in Terrestrial Time.
+   */
+  utcJulianDateToTt(jd: number): JulianDate {
+    const tai = TSOFA.jauUtctai(jd, 0);
+    return new JulianDate(
+      tai.djm0,
+      tai.djm1 + TSOFA.TTMTAI_$LI$() / this.dayseconds
+    );
+  }
+
+  /**
    * The apparent right ascension and declination of a body referred to the true equator and
    * equinox of date.
    * @param body - A target to calculate the coordinates for.

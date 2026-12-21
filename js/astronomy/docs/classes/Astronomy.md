@@ -473,3 +473,27 @@ The `JulianDate` to convert.
 `Date`
 
 A `Date`.
+
+---
+
+### utcJulianDateToTt()
+
+> **utcJulianDateToTt**(`jd`): `JulianDate`
+
+Defined in: [astronomy.ts:425](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L425)
+
+Convert a UTC Julian Date to Terrestrial Time (within a few ms of TDB).
+
+#### Parameters
+
+##### jd
+
+`number`
+
+The UTC Julian Date to convert.
+
+#### Returns
+
+`JulianDate`
+
+The Julian Date in Terrestrial Time.
