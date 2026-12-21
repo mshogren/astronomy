@@ -288,12 +288,14 @@ An array of position coordinates.
 
 ### getRiseTransitSet()
 
-> **getRiseTransitSet**(`body`, `julianDate`, `latitude`, `longitude`, `standardAltitude?`): `Promise`\<[`RiseTransitSet`](RiseTransitSet.md)\>
+#### Call Signature
+
+> **getRiseTransitSet**(`body`, `julianDate`, `latitude`, `longitude`, `standardAltitude?`): `Promise`\<[`RiseTransitSet`](RiseTransitSet.md)\<`JulianDate`\>\>
 
 Defined in: [astronomy.ts:319](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L319)
 
 Calculate the times at which a solar system body rises, transits and sets at an observer's
-location on the day starting at the given Julian date. The method follows Meeus,
+location in the 24 hours starting at the given Julian date. The method follows Meeus,
 Astronomical Algorithms chapter 15: apparent right ascension and declination are computed
 for the previous, current and next day, initial times are estimated from the standard
 altitude and hour angle, and the times are then refined twice by interpolating those
@@ -303,33 +305,33 @@ during the day (circumpolar or never rising above it); the transit is always ret
 The Julian date is used for both the body's position and the Earth's rotation (the
 difference between TT and UT is not applied).
 
-#### Parameters
+##### Parameters
 
-##### body
+###### body
 
 `Ephem`
 
 A target to calculate the rise, transit and set times for.
 
-##### julianDate
+###### julianDate
 
 `JulianDate`
 
-The Julian date at the start of the day (0h UT).
+The Julian date at the start of the 24-hour window.
 
-##### latitude
+###### latitude
 
 `number`
 
 The observer's geodetic latitude in degrees, north positive.
 
-##### longitude
+###### longitude
 
 `number`
 
 The observer's geodetic longitude in degrees, east positive.
 
-##### standardAltitude?
+###### standardAltitude?
 
 `number`
 
@@ -337,8 +339,59 @@ The altitude above which the body is considered to rise and below
   which it sets, in degrees. Defaults to -0.8333 for the Sun, +0.125 for the Moon and
   -0.5667 for other bodies (Meeus).
 
-#### Returns
+##### Returns
 
-`Promise`\<[`RiseTransitSet`](RiseTransitSet.md)\>
+`Promise`\<[`RiseTransitSet`](RiseTransitSet.md)\<`JulianDate`\>\>
 
-A promise that resolves to a RiseTransitSet.
+A promise that resolves to a RiseTransitSet of JulianDates.
+
+#### Call Signature
+
+> **getRiseTransitSet**(`body`, `date`, `latitude`, `longitude`, `standardAltitude?`): `Promise`\<[`RiseTransitSet`](RiseTransitSet.md)\<`Date`\>\>
+
+Defined in: [astronomy.ts:340](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L340)
+
+Calculate the rise, transit and set times in the 24 hours starting at the given JavaScript
+`Date`, returning `Date` instances. A `Date` is an absolute instant, so a Date constructed
+for local midnight starts the window at local midnight and the results are absolute
+instants that display in local time; no timezone offset parameter is needed.
+
+##### Parameters
+
+###### body
+
+`Ephem`
+
+A target to calculate the rise, transit and set times for.
+
+###### date
+
+`Date`
+
+The instant at the start of the 24-hour window.
+
+###### latitude
+
+`number`
+
+The observer's geodetic latitude in degrees, north positive.
+
+###### longitude
+
+`number`
+
+The observer's geodetic longitude in degrees, east positive.
+
+###### standardAltitude?
+
+`number`
+
+The altitude above which the body is considered to rise and below
+  which it sets, in degrees. Defaults to -0.8333 for the Sun, +0.125 for the Moon and
+  -0.5667 for other bodies (Meeus).
+
+##### Returns
+
+`Promise`\<[`RiseTransitSet`](RiseTransitSet.md)\<`Date`\>\>
+
+A promise that resolves to a RiseTransitSet of Dates.

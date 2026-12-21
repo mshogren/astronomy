@@ -305,3 +305,83 @@ describe(`getRiseTransitSet`, () => {
     expect(actual.transit).not.toBeNull();
   });
 });
+
+describe(`getRiseTransitSet (Date)`, () => {
+  const systemUnderTest = new Astronomy(ephem);
+  const JD_UNIX_EPOCH = 2440587.5;
+  const MS_PER_DAY = 86400000;
+  const dateToMs = (jd: number): number => (jd - JD_UNIX_EPOCH) * MS_PER_DAY;
+
+  it(`matches Meeus's worked example for Venus at Boston`, async () => {
+    const start = new Date(dateToMs(2447240.5));
+    const actual = await systemUnderTest.getRiseTransitSet(
+      Ephem.Venus,
+      start,
+      42 + 20 / 60,
+      -(71 + 5 / 60)
+    );
+    expect(actual.rise).toBeInstanceOf(Date);
+    expect(actual.transit).toBeInstanceOf(Date);
+    expect(actual.set).toBeInstanceOf(Date);
+    expect(
+      Math.abs(actual.rise!.getTime() - dateToMs(2447241.01765833))
+    ).toBeLessThan(5000);
+    expect(
+      Math.abs(actual.transit.getTime() - dateToMs(2447241.31979167))
+    ).toBeLessThan(5000);
+    expect(
+      Math.abs(actual.set!.getTime() - dateToMs(2447240.62129167))
+    ).toBeLessThan(5000);
+  });
+
+  it(`treats a local-midnight Date as that instant`, async () => {
+    // Local midnight at UTC-6 is 06:00 UTC, i.e. JD 2447240.75.
+    const localMidnight = new Date(Date.UTC(1988, 2, 20, 6, 0, 0));
+    const fromDate = await systemUnderTest.getRiseTransitSet(
+      Ephem.Venus,
+      localMidnight,
+      42 + 20 / 60,
+      -(71 + 5 / 60)
+    );
+    const fromJulianDate = await systemUnderTest.getRiseTransitSet(
+      Ephem.Venus,
+      new JulianDate(2447240, 0.75),
+      42 + 20 / 60,
+      -(71 + 5 / 60)
+    );
+    const toMs = (jd: JulianDate | null): number =>
+      jd === null ? NaN : (jd.jd + jd.offset - JD_UNIX_EPOCH) * MS_PER_DAY;
+    expect(
+      Math.abs(fromDate.rise!.getTime() - toMs(fromJulianDate.rise))
+    ).toBeLessThan(1);
+    expect(
+      Math.abs(fromDate.transit.getTime() - toMs(fromJulianDate.transit))
+    ).toBeLessThan(1);
+    expect(
+      Math.abs(fromDate.set!.getTime() - toMs(fromJulianDate.set))
+    ).toBeLessThan(1);
+  });
+
+  it(`returns null rise and set for a circumpolar body`, async () => {
+    const actual = await systemUnderTest.getRiseTransitSet(
+      Ephem.Sun,
+      new Date(dateToMs(2461212.5)),
+      80,
+      15
+    );
+    expect(actual.rise).toBeNull();
+    expect(actual.set).toBeNull();
+    expect(actual.transit).toBeInstanceOf(Date);
+  });
+
+  it(`rejects an invalid Date`, async () => {
+    await expect(
+      systemUnderTest.getRiseTransitSet(
+        Ephem.Venus,
+        new Date('not a date'),
+        42,
+        -71
+      )
+    ).rejects.toThrow(RangeError);
+  });
+});

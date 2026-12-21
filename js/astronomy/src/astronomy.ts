@@ -298,7 +298,7 @@ export class Astronomy {
   }
   /**
    * Calculate the times at which a solar system body rises, transits and sets at an observer's
-   * location on the day starting at the given Julian date. The method follows Meeus,
+   * location in the 24 hours starting at the given Julian date. The method follows Meeus,
    * Astronomical Algorithms chapter 15: apparent right ascension and declination are computed
    * for the previous, current and next day, initial times are estimated from the standard
    * altitude and hour angle, and the times are then refined twice by interpolating those
@@ -308,13 +308,13 @@ export class Astronomy {
    * The Julian date is used for both the body's position and the Earth's rotation (the
    * difference between TT and UT is not applied).
    * @param body - A target to calculate the rise, transit and set times for.
-   * @param julianDate - The Julian date at the start of the day (0h UT).
+   * @param julianDate - The Julian date at the start of the 24-hour window.
    * @param latitude - The observer's geodetic latitude in degrees, north positive.
    * @param longitude - The observer's geodetic longitude in degrees, east positive.
    * @param standardAltitude - The altitude above which the body is considered to rise and below
    *   which it sets, in degrees. Defaults to -0.8333 for the Sun, +0.125 for the Moon and
    *   -0.5667 for other bodies (Meeus).
-   * @returns A promise that resolves to a RiseTransitSet.
+   * @returns A promise that resolves to a RiseTransitSet of JulianDates.
    */
   async getRiseTransitSet(
     body: Ephem,
@@ -322,14 +322,90 @@ export class Astronomy {
     latitude: number,
     longitude: number,
     standardAltitude?: number
-  ): Promise<RiseTransitSet> {
+  ): Promise<RiseTransitSet<JulianDate>>;
+  /**
+   * Calculate the rise, transit and set times in the 24 hours starting at the given JavaScript
+   * `Date`, returning `Date` instances. A `Date` is an absolute instant, so a Date constructed
+   * for local midnight starts the window at local midnight and the results are absolute
+   * instants that display in local time; no timezone offset parameter is needed.
+   * @param body - A target to calculate the rise, transit and set times for.
+   * @param date - The instant at the start of the 24-hour window.
+   * @param latitude - The observer's geodetic latitude in degrees, north positive.
+   * @param longitude - The observer's geodetic longitude in degrees, east positive.
+   * @param standardAltitude - The altitude above which the body is considered to rise and below
+   *   which it sets, in degrees. Defaults to -0.8333 for the Sun, +0.125 for the Moon and
+   *   -0.5667 for other bodies (Meeus).
+   * @returns A promise that resolves to a RiseTransitSet of Dates.
+   */
+  async getRiseTransitSet(
+    body: Ephem,
+    date: Date,
+    latitude: number,
+    longitude: number,
+    standardAltitude?: number
+  ): Promise<RiseTransitSet<Date>>;
+  async getRiseTransitSet(
+    body: Ephem,
+    time: JulianDate | Date,
+    latitude: number,
+    longitude: number,
+    standardAltitude?: number
+  ): Promise<RiseTransitSet<JulianDate | Date>> {
+    if (time instanceof Date) {
+      if (Number.isNaN(time.getTime())) {
+        throw new RangeError('Invalid date');
+      }
+      const result = await this.computeRiseTransitSet(
+        body,
+        dateToJulianDate(time),
+        latitude,
+        longitude,
+        standardAltitude
+      );
+      return new RiseTransitSet<Date>(
+        result.rise === null ? null : julianDateToDate(result.rise),
+        julianDateToDate(result.transit),
+        result.set === null ? null : julianDateToDate(result.set)
+      );
+    }
+    return this.computeRiseTransitSet(
+      body,
+      time,
+      latitude,
+      longitude,
+      standardAltitude
+    );
+  }
+
+  /**
+   * The apparent right ascension and declination of a body referred to the true equator and
+   * equinox of date.
+   * @param body - A target to calculate the coordinates for.
+   * @param julianDate - A julian date to calculate the coordinates for.
+   * @returns The right ascension and declination, in radians.
+   */
+  private async apparentEquatorial(
+    body: Ephem,
+    julianDate: JulianDate
+  ): Promise<EquatorialCoordinates> {
+    const place = await this.getApparentPlace(body, julianDate);
+    return this.convertToEquatorialCoordinates(place.position);
+  }
+
+  private async computeRiseTransitSet(
+    body: Ephem,
+    julianDate: JulianDate,
+    latitude: number,
+    longitude: number,
+    standardAltitude?: number
+  ): Promise<RiseTransitSet<JulianDate>> {
     const phi = latitude * DEG_TO_RAD;
     const lambda = longitude * DEG_TO_RAD;
     const h0 =
       (standardAltitude ?? this.defaultStandardAltitude(body)) * DEG_TO_RAD;
 
     // Apparent right ascension and declination, in the true equator and equinox of date,
-    // at 0h of the previous, current and next day (Meeus's interpolation data).
+    // at the previous, current and next day (Meeus's interpolation data).
     const previous = await this.apparentEquatorial(
       body,
       new JulianDate(julianDate.jd, julianDate.offset - 1)
@@ -373,7 +449,7 @@ export class Astronomy {
     const crossesHorizon = Math.abs(cosH0) <= 1;
     const H0 = crossesHorizon ? Math.acos(cosH0) : 0;
 
-    // Initial estimates in days after 0h (Meeus's m0, m1, m2).
+    // Initial estimates in days after the start of the window (Meeus's m0, m1, m2).
     const m0 = normalizeDay((current.ra - theta0 - lambda) / TWO_PI);
     let transitTime = m0;
     let riseTime = normalizeDay(m0 - H0 / TWO_PI);
@@ -413,26 +489,11 @@ export class Astronomy {
 
     const timeAt = (m: number): JulianDate =>
       new JulianDate(julianDate.jd, julianDate.offset + m);
-    return new RiseTransitSet(
+    return new RiseTransitSet<JulianDate>(
       crossesHorizon ? timeAt(riseTime) : null,
       timeAt(transitTime),
       crossesHorizon ? timeAt(setTime) : null
     );
-  }
-
-  /**
-   * The apparent right ascension and declination of a body referred to the true equator and
-   * equinox of date.
-   * @param body - A target to calculate the coordinates for.
-   * @param julianDate - A julian date to calculate the coordinates for.
-   * @returns The right ascension and declination, in radians.
-   */
-  private async apparentEquatorial(
-    body: Ephem,
-    julianDate: JulianDate
-  ): Promise<EquatorialCoordinates> {
-    const place = await this.getApparentPlace(body, julianDate);
-    return this.convertToEquatorialCoordinates(place.position);
   }
 
   private defaultStandardAltitude(body: Ephem): number {
@@ -444,4 +505,19 @@ export class Astronomy {
 
 function normalizeDay(fraction: number): number {
   return TSOFA.jauAnp(fraction * TWO_PI) / TWO_PI;
+}
+
+/** Julian Date at the Unix epoch (1970-01-01T00:00:00Z). */
+const UNIX_EPOCH_JULIAN_DATE = 2440587.5;
+
+function dateToJulianDate(date: Date): JulianDate {
+  const jd = date.getTime() / 86400000 + UNIX_EPOCH_JULIAN_DATE;
+  const integer = Math.floor(jd);
+  return new JulianDate(integer, jd - integer);
+}
+
+function julianDateToDate(julianDate: JulianDate): Date {
+  return new Date(
+    (julianDate.jd - UNIX_EPOCH_JULIAN_DATE + julianDate.offset) * 86400000
+  );
 }
