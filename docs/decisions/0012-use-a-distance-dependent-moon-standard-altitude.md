@@ -40,10 +40,11 @@ available as an optional override.
 
 The default lunar altitude is computed as
 
-`h0 = 0.7275 · asin(6378.14 km / Δ) − 0.5667°`
+`h0 = 0.7275 · asin(R_earth / Δ) − 0.5667°`
 
-using the Earth equatorial radius 6378.14 km and the current apparent distance `Δ` from
-`getApparentPlace`. The Sun keeps −0.8333° and other bodies −0.5667°.
+using Earth's equatorial radius `R_earth` from `Ephemerides.earthRadius` (the DE header `RE`
+constant, 6378.1366 km for DE441; fallback 6378.1366 km before the series loads) and the current
+apparent distance `Δ` from `getApparentPlace`. The Sun keeps −0.8333° and other bodies −0.5667°.
 
 ### Consequences
 
