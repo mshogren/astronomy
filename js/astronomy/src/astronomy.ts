@@ -25,6 +25,12 @@ import { RiseTransitSet } from './RiseTransitSet';
 
 export { EquatorialCoordinates, Place, RiseTransitSet };
 
+// Refinement stops when every correction is at most this many days (~0.86 s).
+const REFINEMENT_TOLERANCE_DAYS = 1e-5;
+
+// Default cap on refinement passes if the caller does not set one.
+const DEFAULT_MAX_ITERATIONS = 10;
+
 /**
  * This class implements miscellaneous methods to calculate planetary and solar system phenomena.
  */
@@ -328,8 +334,9 @@ export class Astronomy {
    * location in the 24 hours starting at the given Julian date. The method follows Meeus,
    * Astronomical Algorithms chapter 15: apparent right ascension and declination are computed
    * for the previous, current and next day, initial times are estimated from the standard
-   * altitude and hour angle, and the times are then refined twice by interpolating those
-   * coordinates and correcting for the altitude (or hour angle, for transit).
+   * altitude and hour angle, and the times are then refined by interpolating those
+   * coordinates and correcting for the altitude (or hour angle, for transit) until every
+   * correction is at most 1e-5 days (about 0.86 s) or `maxIterations` passes have run.
    * Times of rising and setting are null when the body does not cross the standard altitude
    * during the day (circumpolar or never rising above it); the transit is always returned.
    * The same Julian date sets the Earth's rotation (UT) and the daily positions (TD); ΔT is
@@ -343,6 +350,8 @@ export class Astronomy {
    * @param standardAltitude - The altitude above which the body is considered to rise and below
    *   which it sets, in degrees. Defaults to -0.8333 for the Sun, a distance-dependent Meeus
    *   parallax altitude for the Moon, and -0.5667 for other bodies.
+   * @param maxIterations - The maximum number of refinement passes (default 10). A
+   *   non-negative integer; 0 returns the initial estimates without refining them.
    * @returns A promise that resolves to a RiseTransitSet of JulianDates.
    */
   async getRiseTransitSet(
@@ -350,7 +359,8 @@ export class Astronomy {
     julianDate: JulianDate,
     latitude: number,
     longitude: number,
-    standardAltitude?: number
+    standardAltitude?: number,
+    maxIterations?: number
   ): Promise<RiseTransitSet<JulianDate>>;
   /**
    * Calculate the rise, transit and set times in the 24 hours starting at the given JavaScript
@@ -364,6 +374,8 @@ export class Astronomy {
    * @param standardAltitude - The altitude above which the body is considered to rise and below
    *   which it sets, in degrees. Defaults to -0.8333 for the Sun, a distance-dependent Meeus
    *   parallax altitude for the Moon, and -0.5667 for other bodies.
+   * @param maxIterations - The maximum number of refinement passes (default 10). A
+   *   non-negative integer; 0 returns the initial estimates without refining them.
    * @returns A promise that resolves to a RiseTransitSet of Dates.
    */
   async getRiseTransitSet(
@@ -371,14 +383,16 @@ export class Astronomy {
     date: Date,
     latitude: number,
     longitude: number,
-    standardAltitude?: number
+    standardAltitude?: number,
+    maxIterations?: number
   ): Promise<RiseTransitSet<Date>>;
   async getRiseTransitSet(
     body: Ephem,
     time: JulianDate | Date,
     latitude: number,
     longitude: number,
-    standardAltitude?: number
+    standardAltitude?: number,
+    maxIterations?: number
   ): Promise<RiseTransitSet<JulianDate | Date>> {
     if (time instanceof Date) {
       if (Number.isNaN(time.getTime())) {
@@ -389,7 +403,8 @@ export class Astronomy {
         this.dateToJulianDate(time),
         latitude,
         longitude,
-        standardAltitude
+        standardAltitude,
+        maxIterations
       );
       return new RiseTransitSet<Date>(
         result.rise === null ? null : this.julianDateToDate(result.rise),
@@ -402,7 +417,8 @@ export class Astronomy {
       time,
       latitude,
       longitude,
-      standardAltitude
+      standardAltitude,
+      maxIterations
     );
   }
 
@@ -455,8 +471,12 @@ export class Astronomy {
     julianDate: JulianDate,
     latitude: number,
     longitude: number,
-    standardAltitude?: number
+    standardAltitude?: number,
+    maxIterations = DEFAULT_MAX_ITERATIONS
   ): Promise<RiseTransitSet<JulianDate>> {
+    if (!Number.isInteger(maxIterations) || maxIterations < 0) {
+      throw new RangeError('maxIterations must be a non-negative integer');
+    }
     const phi = latitude * this.degToRad;
     const lambda = longitude * this.degToRad;
 
@@ -528,8 +548,11 @@ export class Astronomy {
     let riseTime = this.normalizeDay(m0 - H0 / this.twoPi);
     let setTime = this.normalizeDay(m0 + H0 / this.twoPi);
 
-    // Repeat Meeus's correction procedure twice.
-    for (let i = 0; i < 2; i++) {
+    // Repeat Meeus's correction procedure until every correction is below the
+    // tolerance, capped at maxIterations passes.
+    for (let pass = 0; pass < maxIterations; pass++) {
+      let largestCorrection = 0;
+
       const transitRa = interpolate(
         previous.ra,
         current.ra,
@@ -539,26 +562,34 @@ export class Astronomy {
       const transitH = TSOFA.jauAnpm(
         theta0 + omega * transitTime + lambda - transitRa
       );
-      transitTime += -transitH / this.twoPi;
+      const transitCorrection = -transitH / this.twoPi;
+      transitTime += transitCorrection;
+      largestCorrection = Math.max(
+        largestCorrection,
+        Math.abs(transitCorrection)
+      );
 
-      if (!crossesHorizon) continue;
-
-      for (const kind of ['rise', 'set'] as const) {
-        const m = kind === 'rise' ? riseTime : setTime;
-        const n = m + deltaTDays;
-        const ra = interpolate(previous.ra, current.ra, next.ra, n);
-        const dec = interpolate(previous.dec, current.dec, next.dec, n);
-        const H = TSOFA.jauAnpm(theta0 + omega * m + lambda - ra);
-        const altitude = Math.asin(
-          Math.sin(phi) * Math.sin(dec) +
-            Math.cos(phi) * Math.cos(dec) * Math.cos(H)
-        );
-        const delta =
-          (altitude - h0) /
-          (this.twoPi * Math.cos(dec) * Math.cos(phi) * Math.sin(H));
-        if (kind === 'rise') riseTime += delta;
-        else setTime += delta;
+      if (crossesHorizon) {
+        for (const kind of ['rise', 'set'] as const) {
+          const m = kind === 'rise' ? riseTime : setTime;
+          const n = m + deltaTDays;
+          const ra = interpolate(previous.ra, current.ra, next.ra, n);
+          const dec = interpolate(previous.dec, current.dec, next.dec, n);
+          const H = TSOFA.jauAnpm(theta0 + omega * m + lambda - ra);
+          const altitude = Math.asin(
+            Math.sin(phi) * Math.sin(dec) +
+              Math.cos(phi) * Math.cos(dec) * Math.cos(H)
+          );
+          const correction =
+            (altitude - h0) /
+            (this.twoPi * Math.cos(dec) * Math.cos(phi) * Math.sin(H));
+          if (kind === 'rise') riseTime += correction;
+          else setTime += correction;
+          largestCorrection = Math.max(largestCorrection, Math.abs(correction));
+        }
       }
+
+      if (largestCorrection <= REFINEMENT_TOLERANCE_DAYS) break;
     }
 
     const timeAt = (m: number): JulianDate =>
