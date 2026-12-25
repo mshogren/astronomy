@@ -307,6 +307,60 @@ describe(`getRiseTransitSet (JulianDate)`, () => {
     expect(actual.set!.jd + actual.set!.offset).toBeCloseTo(2461391.817684, 4);
   });
 
+  it(`refines the Moon beyond two passes unless maxIterations caps it`, async () => {
+    // Yellowknife, 2005-07-04: shallow crossing; two passes leave the set time about
+    // 38 s earlier than the converged value.
+    const start = new JulianDate(2453555, 0.5);
+    const converged = await systemUnderTest.getRiseTransitSet(
+      Ephem.Moon,
+      start,
+      62.453907,
+      -114.371624
+    );
+    const capped = await systemUnderTest.getRiseTransitSet(
+      Ephem.Moon,
+      start,
+      62.453907,
+      -114.371624,
+      undefined,
+      2
+    );
+    expect(capped.set!.jd + capped.set!.offset).toBeCloseTo(2453555.703618, 4);
+    expect(converged.set!.jd + converged.set!.offset).toBeCloseTo(
+      2453555.70406,
+      4
+    );
+    expect(
+      converged.set!.jd +
+        converged.set!.offset -
+        (capped.set!.jd + capped.set!.offset)
+    ).toBeGreaterThan(30 / 86400);
+  });
+
+  it(`rejects a non-integer or negative maxIterations`, async () => {
+    const start = new JulianDate(2453555, 0.5);
+    await expect(
+      systemUnderTest.getRiseTransitSet(
+        Ephem.Moon,
+        start,
+        62,
+        -114,
+        undefined,
+        1.5
+      )
+    ).rejects.toThrow(RangeError);
+    await expect(
+      systemUnderTest.getRiseTransitSet(
+        Ephem.Moon,
+        start,
+        62,
+        -114,
+        undefined,
+        -1
+      )
+    ).rejects.toThrow(RangeError);
+  });
+
   it(`returns null rise and set when the Sun is circumpolar`, async () => {
     const start = new JulianDate(2461212, 0.5);
     const actual = await systemUnderTest.getRiseTransitSet(
@@ -405,6 +459,21 @@ describe(`getRiseTransitSet (Date)`, () => {
     expect(actual.rise).toBeNull();
     expect(actual.set).toBeNull();
     expect(actual.transit).toBeInstanceOf(Date);
+  });
+
+  it(`passes maxIterations through the Date overload`, async () => {
+    const start = new Date(Date.UTC(2005, 6, 4));
+    const actual = await systemUnderTest.getRiseTransitSet(
+      Ephem.Moon,
+      start,
+      62.453907,
+      -114.371624,
+      undefined,
+      2
+    );
+    expect(
+      Math.abs(actual.set!.getTime() - dateToMs(2453555.703618))
+    ).toBeLessThan(500);
   });
 
   it(`rejects an invalid Date`, async () => {
