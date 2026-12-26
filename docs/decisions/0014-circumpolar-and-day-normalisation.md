@@ -43,7 +43,7 @@ raw values are `m0 = −0.180354`, `m1 = −0.481838`, `m2 = +0.121130`; normali
 2447240.621293. Without normalisation the rise becomes 2447240.018635 and the transit likewise
 moves to the previous day, and the test fails.
 
-The final corrected times are left as produced by the two refinement passes; near a day
+The final corrected times are left as produced by the refinement loop; near a day
 boundary they can therefore fall just outside [0, 1). Re-wrapping them could hide a genuine
 one-day offset or move a set to the following day; callers who need strict local-date grouping
 should use the returned `JulianDate` values themselves.
