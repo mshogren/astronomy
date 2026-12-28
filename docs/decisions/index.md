@@ -24,6 +24,7 @@ General information about architectural decision records is available at <https:
 * [ADR-0013](0013-use-a-capped-convergence-loop.md) - Use a capped convergence loop in rise/transit/set
 * [ADR-0014](0014-circumpolar-and-day-normalisation.md) - Circumpolar handling and day normalisation in rise/transit/set
 * [ADR-0015](0015-evaluate-sidereal-time-once-per-day.md) - Evaluate sidereal time once per day and interpolate it linearly
+* [ADR-0016](0016-use-tt-julian-dates-except-rise-transit-set.md) - Use TT/TDB Julian dates except in rise/transit/set
 
 <!-- adrlogstop -->
 

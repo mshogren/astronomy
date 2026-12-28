@@ -104,9 +104,12 @@ export class Astronomy {
   }
 
   /**
-   * Calculates the Julian Date from a given `Date` object.
-   * @param date - The date to convert.
-   * @returns A `JulianDate`.
+   * Calculates the UTC Julian Date from a given `Date` object. A `Date` is an absolute
+   * UTC instant; this conversion applies no TT or ΔT adjustment. Use
+   * {@link utcJulianDateToTt} before passing the result to a method that takes TT/TDB
+   * Julian dates.
+   * @param date - The UTC date to convert.
+   * @returns A `JulianDate` in UTC.
    */
   dateToJulianDate(date: Date): JulianDate {
     const jd =
@@ -121,9 +124,11 @@ export class Astronomy {
    * matrix. By default the result is referred to the true equator and equinox of date using the
    * IAU 2006/2000A matrix (`jauPnm06a`); pass the identity matrix as `precessionNutationMatrix`
    * for the unrotated ICRF/GCRS axes. The velocity is the astrometric relative velocity rotated
-   * by the same matrix; the frame rotation-rate term is not added.
+   * by the same matrix; the frame rotation-rate term is not added. The Julian date is in
+   * Terrestrial Time (TT/TDB); convert a UTC Julian date with {@link utcJulianDateToTt}
+   * first.
    * @param body - A target to calculate the position for.
-   * @param julianDate - A julian date to calculate the position for.
+   * @param julianDate - A Julian date in Terrestrial Time (TT/TDB) to calculate the position for.
    * @param deflectingBodies - The solar system bodies to consider for the purposes of gravitational deflection.  Defaults to Sun, Jupiter, Saturn.
    * @param precessionNutationMatrix - The precession-nutation matrix to rotate position and velocity by; defaults to the IAU 2006/2000A matrix (`jauPnm06a`) at `julianDate`.
    * @returns A promise that resolves to a Place in the rotated frame (position in km, velocity in km/s).
@@ -181,8 +186,9 @@ export class Astronomy {
 
   /**
    * Calculate the astrometric position of a solar system body corrected for light-time by interpolating.
+   * The Julian dates are in Terrestrial Time (TT/TDB).
    * @param body - A target to calculate the position for.
-   * @param julianDate - A julian date to calculate the position for in order to interpolate.
+   * @param julianDate - A Julian date in Terrestrial Time (TT/TDB) to calculate the position for in order to interpolate.
    * @param previousDate - The julian date used in the last interpolation step.
    * @param originalDate - The original julian date to calulate the position for.
    * @returns A promise that resolves to a Place.
@@ -224,9 +230,10 @@ export class Astronomy {
   }
 
   /**
-   * Calculate ephemeris for planetary and solar system phenomena.
+   * Calculate ephemeris for planetary and solar system phenomena. The Julian date is in
+   * Terrestrial Time (TT/TDB).
    * @param body - A target to calculate ephemeris for.
-   * @param julianDate - A julian date to calculate the ephemeris for.
+   * @param julianDate - A Julian date in Terrestrial Time (TT/TDB) to calculate the ephemeris for.
    * @returns A promise that resolves to a Place.
    */
   async getEphemeris(body: Ephem, julianDate: JulianDate): Promise<Place> {
@@ -239,9 +246,10 @@ export class Astronomy {
   }
 
   /**
-   * Calculate the geometric geocentric position of a solar system body.
+   * Calculate the geometric geocentric position of a solar system body. The Julian date is
+   * in Terrestrial Time (TT/TDB).
    * @param body - A target to calculate the position for.
-   * @param julianDate - A julian date to calculate the position for.
+   * @param julianDate - A Julian date in Terrestrial Time (TT/TDB) to calculate the position for.
    * @returns A promise that resolves to a Place.
    */
   async getGeometricPlace(body: Ephem, julianDate: JulianDate): Promise<Place> {
@@ -345,12 +353,16 @@ export class Astronomy {
    * correction is at most 1e-5 days (about 0.86 s) or `maxIterations` passes have run.
    * Times of rising and setting are null when the body does not cross the standard altitude
    * during the day (circumpolar or never rising above it); the transit is always returned.
-   * The same Julian date sets the Earth's rotation (UT) and the daily positions (TD); ΔT is
-   * applied to the position interpolation as Meeus does (n = m + ΔT/86400, with ΔT from
-   * TSOFA for the date). For the Moon the default standard altitude uses that day's distance
-   * to compute the horizontal parallax (0.7275π - 0.5667°).
+   * <br><br>
+   * <strong>UTC/UT Julian-date exception:</strong> unlike the apparent-place and Moon-phase
+   * methods, whose JulianDate inputs and outputs are in Terrestrial Time (TT/TDB), this
+   * overload takes and returns Julian dates in UT/UTC, following Meeus's convention. The
+   * supplied Julian date sets Earth's rotation (UT) and the nominal daily epochs of the
+   * positions (TD); ΔT is applied internally to the position interpolation as Meeus does
+   * (n = m + ΔT/86400, with ΔT from TSOFA for the date). For the Moon the default standard
+   * altitude uses that day's distance to compute the horizontal parallax (0.7275π - 0.5667°).
    * @param body - A target to calculate the rise, transit and set times for.
-   * @param julianDate - The Julian date at the start of the 24-hour window.
+   * @param julianDate - The UT/UTC Julian date at the start of the 24-hour window.
    * @param latitude - The observer's geodetic latitude in degrees, north positive.
    * @param longitude - The observer's geodetic longitude in degrees, east positive.
    * @param standardAltitude - The altitude above which the body is considered to rise and below
@@ -358,7 +370,7 @@ export class Astronomy {
    *   parallax altitude for the Moon, and -0.5667 for other bodies.
    * @param maxIterations - The maximum number of refinement passes (default 10). A
    *   non-negative integer; 0 returns the initial estimates without refining them.
-   * @returns A promise that resolves to a RiseTransitSet of JulianDates.
+   * @returns A promise that resolves to a RiseTransitSet of UT/UTC JulianDates.
    */
   async getRiseTransitSet(
     body: Ephem,
@@ -370,9 +382,9 @@ export class Astronomy {
   ): Promise<RiseTransitSet<JulianDate>>;
   /**
    * Calculate the rise, transit and set times in the 24 hours starting at the given JavaScript
-   * `Date`, returning `Date` instances. A `Date` is an absolute instant, so a Date constructed
-   * for local midnight starts the window at local midnight and the results are absolute
-   * instants that display in local time; no timezone offset parameter is needed.
+   * `Date`, returning `Date` instances. A `Date` is an absolute UTC instant, so a Date
+   * constructed for local midnight starts the window at local midnight and the results are
+   * absolute UTC instants that display in local time; no timezone offset parameter is needed.
    * @param body - A target to calculate the rise, transit and set times for.
    * @param date - The instant at the start of the 24-hour window.
    * @param latitude - The observer's geodetic latitude in degrees, north positive.
@@ -429,9 +441,10 @@ export class Astronomy {
   }
 
   /**
-   * Calculates the Date from a given `JulianDate` object.
-   * @param julianDate - The `JulianDate` to convert.
-   * @returns A `Date`.
+   * Calculates the UTC `Date` from a given `JulianDate` in UTC. This conversion applies no
+   * TT or ΔT adjustment; use it for UTC Julian dates (such as rise/transit/set results).
+   * @param julianDate - The UTC `JulianDate` to convert.
+   * @returns A UTC `Date`.
    */
   julianDateToDate(julianDate: JulianDate): Date {
     return new Date(
@@ -442,7 +455,9 @@ export class Astronomy {
   }
 
   /**
-   * Convert a UTC Julian Date to Terrestrial Time (within a few ms of TDB).
+   * Convert a UTC Julian Date to Terrestrial Time (within a few ms of TDB), for methods
+   * that take TT/TDB Julian dates such as {@link getApparentPlace}. The Date overloads of
+   * those methods perform the UTC/TT conversion themselves.
    * @param jd - The UTC Julian Date to convert.
    * @returns The Julian Date in Terrestrial Time.
    */
