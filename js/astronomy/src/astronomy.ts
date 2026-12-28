@@ -22,6 +22,7 @@ import { TSOFA } from '@tsastro/tsofa';
 import { ApparentCorrections } from './apparentCorrections';
 import { positionToEquatorialCoordinates } from './coordinates';
 import { EquatorialCoordinates } from './EquatorialCoordinates';
+import { MoonPhaseSolver } from './moonPhaseSolver';
 import { Place } from './Place';
 import { RiseTransitSet } from './RiseTransitSet';
 import { RiseTransitSetSolver } from './riseTransitSetSolver';
@@ -53,6 +54,8 @@ export class Astronomy {
 
   private ephem: Ephemerides;
 
+  private moonPhaseSolver: MoonPhaseSolver;
+
   private riseTransitSetSolver: RiseTransitSetSolver;
 
   private twoPi: number;
@@ -72,6 +75,7 @@ export class Astronomy {
       ephem.au * 1e-6
     );
     this.ephem = ephem;
+    this.moonPhaseSolver = new MoonPhaseSolver(this);
     this.twoPi = TSOFA.D2PI_$LI$();
     this.unixEpochJulianDate = 2440587.5;
     this.riseTransitSetSolver = new RiseTransitSetSolver(this, {
@@ -208,20 +212,7 @@ export class Astronomy {
   ): JulianDate | Date {
     const isDate = date instanceof Date;
     const start = isDate ? this.dateToTtJulianDate(date) : date;
-    const k =
-      Math.ceil(
-        (start.jd + start.offset - 2451550.09765) / 29.530588853 - phase / 4
-      ) +
-      phase / 4;
-    const t = k / 1236.85;
-    const jd =
-      2451550.09765 +
-      29.530588853 * k +
-      0.0001337 * t * t -
-      0.00000015 * t * t * t +
-      0.00000000073 * t * t * t * t;
-    const integer = Math.floor(jd);
-    const result = new JulianDate(integer, jd - integer);
+    const result = this.moonPhaseSolver.approximateNextMoonPhase(start, phase);
     return isDate ? this.ttJulianDateToDate(result) : result;
   }
 
@@ -304,50 +295,14 @@ export class Astronomy {
   ): Promise<JulianDate | Date> {
     const isDate = time instanceof Date;
     const estimate = isDate ? this.dateToTtJulianDate(time) : time;
-    const finish = (value: JulianDate): JulianDate | Date =>
-      isDate ? this.ttJulianDateToDate(value) : value;
-    const target = (phase * Math.PI) / 2;
-    let result = estimate;
-    for (let iteration = 0; iteration < 50; iteration += 1) {
-      const d = TSOFA.jauAnpm(
-        (await this.longitudeDifferenceFromSun(body, result)) - target
-      );
-      if (Math.abs(d) <= 1e-6) {
-        return finish(result);
-      }
-
-      // Bracket the root with a half-width chosen from the size of the current residual
-      // (in days): powers of ten, at most 10 days.
-      const exponent = Math.min(Math.ceil(Math.log10(Math.abs(d))) + 1, 1);
-      const tolerance = 10 ** exponent;
-      const difference = async (offset: number): Promise<number> =>
-        TSOFA.jauAnpm(
-          (await this.longitudeDifferenceFromSun(
-            body,
-            new JulianDate(result.jd, result.offset + offset)
-          )) - target
-        );
-      const x1 = await difference(-tolerance);
-      const x2 = d;
-      const x3 = await difference(tolerance);
-
-      // Newton's method on the quadratic through (-1, x1), (0, x2), (1, x3).
-      let n = 0;
-      for (let i = 0; i < 20; i += 1) {
-        const quadratic = x1 + x3 - 2 * x2;
-        const delta =
-          -(2 * x2 + n * (x3 - x1 + n * quadratic)) /
-          (x3 - x1 + 2 * n * quadratic);
-        n += delta;
-        if (Math.abs(delta) <= 1e-13) break;
-      }
-      result = new JulianDate(result.jd, result.offset + n * tolerance);
-    }
-    return finish(result);
+    const result = await this.moonPhaseSolver.dateOfPhase(
+      body,
+      phase,
+      estimate
+    );
+    return isDate ? this.ttJulianDateToDate(result) : result;
   }
 
-  /**
-   * Calculate ephemeris for planetary and solar system phenomena.
   /**
    * Calculate ephemeris for planetary and solar system phenomena. The Julian date is in
    * Terrestrial Time (TT/TDB).
@@ -409,24 +364,7 @@ export class Astronomy {
   ): Promise<number> {
     const julianDate =
       time instanceof Date ? this.dateToTtJulianDate(time) : time;
-    const sunPlace = await this.getApparentPlace(Ephem.Sun, julianDate);
-    const bodyPlace = await this.getApparentPlace(body, julianDate);
-    const sunDistance = TSOFA.jauPm(sunPlace.position);
-    const bodyDistance = TSOFA.jauPm(bodyPlace.position);
-    const cosElongation = Math.min(
-      1,
-      Math.max(
-        -1,
-        TSOFA.jauPdp(sunPlace.position, bodyPlace.position) /
-          (sunDistance * bodyDistance)
-      )
-    );
-    const elongation = Math.acos(cosElongation);
-    const phaseAngle = Math.atan2(
-      sunDistance * Math.sin(elongation),
-      bodyDistance - sunDistance * Math.cos(elongation)
-    );
-    return (1 + Math.cos(phaseAngle)) / 2;
+    return this.moonPhaseSolver.illuminatedFraction(body, julianDate);
   }
 
   /**
@@ -598,26 +536,6 @@ export class Astronomy {
       throw new RangeError('Invalid date');
     }
     return this.utcJulianDateToTt(this.dateToJulianDate(date));
-  }
-
-  private eclipticLongitude(position: number[], obliquity: number): number {
-    const [x, y, z] = position;
-    return Math.atan2(y * Math.cos(obliquity) + z * Math.sin(obliquity), x);
-  }
-
-  private async longitudeDifferenceFromSun(
-    body: Ephem,
-    julianDate: JulianDate
-  ): Promise<number> {
-    const sunPlace = await this.getApparentPlace(Ephem.Sun, julianDate);
-    const bodyPlace = await this.getApparentPlace(body, julianDate);
-    const obliquity =
-      TSOFA.jauObl06(julianDate.jd, julianDate.offset) +
-      TSOFA.jauNut06a(julianDate.jd, julianDate.offset).deps;
-    return (
-      this.eclipticLongitude(bodyPlace.position, obliquity) -
-      this.eclipticLongitude(sunPlace.position, obliquity)
-    );
   }
 
   private ttJulianDateToDate(julianDate: JulianDate): Date {
