@@ -185,6 +185,54 @@ export class Astronomy {
   }
 
   /**
+   * Approximate the Julian date of the next occurrence of a phase of the Moon after the
+   * given Julian date, using the mean phase formula of Meeus chapter 49 (constant terms
+   * only, no periodic terms). Its coefficients are an analytic summary of the Moon's mean
+   * motion from modern lunar theory (ELP-2000/82 lineage, constrained by long-term
+   * observations), omitting the periodic perturbations (Meeus table 49.A); the result is
+   * within about a day and is intended as the starting point for {@link getDateOfPhase}.
+   * The Julian date is in Terrestrial Time (TT/TDB), like {@link getApparentPlace}.
+   * @param date - The Julian date after which to find the phase, in TT/TDB.
+   * @param phase - 0 for new moon, 1 for first quarter, 2 for full moon, 3 for last quarter.
+   * @returns A Julian Date in Terrestrial Time, to within the accuracy of the approximation.
+   */
+  getApproximateDateOfNextMoonPhase(
+    date: JulianDate,
+    phase: number
+  ): JulianDate;
+  /**
+   * Approximate the next occurrence of a Moon phase after the given JavaScript `Date`.
+   * The Date is an absolute UTC instant, converted to TT for the mean-phase formula and
+   * converted back to a Date.
+   * @param date - The instant after which to find the phase.
+   * @param phase - 0 for new moon, 1 for first quarter, 2 for full moon, 3 for last quarter.
+   * @returns A Date for the approximate phase instant.
+   */
+  getApproximateDateOfNextMoonPhase(date: Date, phase: number): Date;
+  getApproximateDateOfNextMoonPhase(
+    date: JulianDate | Date,
+    phase: number
+  ): JulianDate | Date {
+    const isDate = date instanceof Date;
+    const start = isDate ? this.dateToTtJulianDate(date) : date;
+    const k =
+      Math.ceil(
+        (start.jd + start.offset - 2451550.09765) / 29.530588853 - phase / 4
+      ) +
+      phase / 4;
+    const t = k / 1236.85;
+    const jd =
+      2451550.09765 +
+      29.530588853 * k +
+      0.0001337 * t * t -
+      0.00000015 * t * t * t +
+      0.00000000073 * t * t * t * t;
+    const integer = Math.floor(jd);
+    const result = new JulianDate(integer, jd - integer);
+    return isDate ? this.ttJulianDateToDate(result) : result;
+  }
+
+  /**
    * Calculate the astrometric position of a solar system body corrected for light-time by interpolating.
    * The Julian dates are in Terrestrial Time (TT/TDB).
    * @param body - A target to calculate the position for.
@@ -230,6 +278,84 @@ export class Astronomy {
   }
 
   /**
+   * Calculate the Julian date at which a body reaches a phase, defined by the difference in
+   * apparent geocentric ecliptic longitude from the Sun: 0 new, 1 first quarter, 2 full,
+   * 3 last quarter (the target difference is `phase * 90°`). The date is refined from the
+   * given estimate by quadratic interpolation and Newton steps until the longitude
+   * difference is within 1e-6 radians. The input and result are Julian dates in
+   * Terrestrial Time (TT/TDB), like {@link getApparentPlace}.
+   * @param body - A target body to calculate the phase date for.
+   * @param phase - 0 for new, 1 for first quarter, 2 for full, 3 for last quarter.
+   * @param julianDate - An estimate of the phase date in TT/TDB (for example from {@link getApproximateDateOfNextMoonPhase}).
+   * @returns A promise that resolves to the Julian Date of the phase.
+   */
+  async getDateOfPhase(
+    body: Ephem,
+    phase: number,
+    julianDate: JulianDate
+  ): Promise<JulianDate>;
+  /**
+   * Calculate the JavaScript `Date` at which a body reaches a phase. The Date is an
+   * absolute UTC instant; it is converted to TT for the calculation and the result is
+   * converted back to a Date.
+   * @param body - A target body to calculate the phase date for.
+   * @param phase - 0 for new, 1 for first quarter, 2 for full, 3 for last quarter.
+   * @param date - An estimate of the phase date.
+   * @returns A promise that resolves to the Date of the phase.
+   */
+  async getDateOfPhase(body: Ephem, phase: number, date: Date): Promise<Date>;
+  async getDateOfPhase(
+    body: Ephem,
+    phase: number,
+    time: JulianDate | Date
+  ): Promise<JulianDate | Date> {
+    const isDate = time instanceof Date;
+    const estimate = isDate ? this.dateToTtJulianDate(time) : time;
+    const finish = (value: JulianDate): JulianDate | Date =>
+      isDate ? this.ttJulianDateToDate(value) : value;
+    const target = (phase * Math.PI) / 2;
+    let result = estimate;
+    for (let iteration = 0; iteration < 50; iteration += 1) {
+      const d = TSOFA.jauAnpm(
+        (await this.longitudeDifferenceFromSun(body, result)) - target
+      );
+      if (Math.abs(d) <= 1e-6) {
+        return finish(result);
+      }
+
+      // Bracket the root with a half-width chosen from the size of the current residual
+      // (in days): powers of ten, at most 10 days.
+      const exponent = Math.min(Math.ceil(Math.log10(Math.abs(d))) + 1, 1);
+      const tolerance = 10 ** exponent;
+      const difference = async (offset: number): Promise<number> =>
+        TSOFA.jauAnpm(
+          (await this.longitudeDifferenceFromSun(
+            body,
+            new JulianDate(result.jd, result.offset + offset)
+          )) - target
+        );
+      const x1 = await difference(-tolerance);
+      const x2 = d;
+      const x3 = await difference(tolerance);
+
+      // Newton's method on the quadratic through (-1, x1), (0, x2), (1, x3).
+      let n = 0;
+      for (let i = 0; i < 20; i += 1) {
+        const quadratic = x1 + x3 - 2 * x2;
+        const delta =
+          -(2 * x2 + n * (x3 - x1 + n * quadratic)) /
+          (x3 - x1 + 2 * n * quadratic);
+        n += delta;
+        if (Math.abs(delta) <= 1e-13) break;
+      }
+      result = new JulianDate(result.jd, result.offset + n * tolerance);
+    }
+    return finish(result);
+  }
+
+  /**
+   * Calculate ephemeris for planetary and solar system phenomena.
+  /**
    * Calculate ephemeris for planetary and solar system phenomena. The Julian date is in
    * Terrestrial Time (TT/TDB).
    * @param body - A target to calculate ephemeris for.
@@ -261,6 +387,53 @@ export class Astronomy {
         TSOFA.jauPmp(target.velocity, earth.velocity)
       )
     );
+  }
+
+  /**
+   * Calculate the illuminated fraction of a body's disc as seen from Earth: 0 at new, 0.5 at
+   * quarter, 1 at full. The phase angle is found from the geocentric elongation of the body
+   * from the Sun and the geocentric distances of both (Meeus chapter 41). The Julian date
+   * is in Terrestrial Time (TT/TDB), like {@link getApparentPlace}.
+   * @param body - The solar system body to calculate the illuminated fraction for.
+   * @param julianDate - A Julian date in TT/TDB to calculate the fraction for.
+   * @returns A promise that resolves to the illuminated fraction in the range 0 to 1.
+   */
+  async getIlluminatedFraction(
+    body: Ephem,
+    julianDate: JulianDate
+  ): Promise<number>;
+  /**
+   * Calculate the illuminated fraction of a body's disc at the given JavaScript `Date`.
+   * The Date is an absolute UTC instant, converted to TT for the apparent place calculation.
+   * @param body - The solar system body to calculate the illuminated fraction for.
+   * @param date - The instant to calculate the fraction for.
+   * @returns A promise that resolves to the illuminated fraction in the range 0 to 1.
+   */
+  async getIlluminatedFraction(body: Ephem, date: Date): Promise<number>;
+  async getIlluminatedFraction(
+    body: Ephem,
+    time: JulianDate | Date
+  ): Promise<number> {
+    const julianDate =
+      time instanceof Date ? this.dateToTtJulianDate(time) : time;
+    const sunPlace = await this.getApparentPlace(Ephem.Sun, julianDate);
+    const bodyPlace = await this.getApparentPlace(body, julianDate);
+    const sunDistance = TSOFA.jauPm(sunPlace.position);
+    const bodyDistance = TSOFA.jauPm(bodyPlace.position);
+    const cosElongation = Math.min(
+      1,
+      Math.max(
+        -1,
+        TSOFA.jauPdp(sunPlace.position, bodyPlace.position) /
+          (sunDistance * bodyDistance)
+      )
+    );
+    const elongation = Math.acos(cosElongation);
+    const phaseAngle = Math.atan2(
+      sunDistance * Math.sin(elongation),
+      bodyDistance - sunDistance * Math.cos(elongation)
+    );
+    return (1 + Math.cos(phaseAngle)) / 2;
   }
 
   /**
@@ -458,11 +631,11 @@ export class Astronomy {
    * Convert a UTC Julian Date to Terrestrial Time (within a few ms of TDB), for methods
    * that take TT/TDB Julian dates such as {@link getApparentPlace}. The Date overloads of
    * those methods perform the UTC/TT conversion themselves.
-   * @param jd - The UTC Julian Date to convert.
+   * @param julianDate - The UTC JulianDate to convert.
    * @returns The Julian Date in Terrestrial Time.
    */
-  utcJulianDateToTt(jd: number): JulianDate {
-    const tai = TSOFA.jauUtctai(jd, 0);
+  utcJulianDateToTt(julianDate: JulianDate): JulianDate {
+    const tai = TSOFA.jauUtctai(julianDate.jd, julianDate.offset);
     return new JulianDate(
       tai.djm0,
       tai.djm1 + TSOFA.TTMTAI_$LI$() / this.dayseconds
@@ -622,6 +795,13 @@ export class Astronomy {
     );
   }
 
+  private dateToTtJulianDate(date: Date): JulianDate {
+    if (Number.isNaN(date.getTime())) {
+      throw new RangeError('Invalid date');
+    }
+    return this.utcJulianDateToTt(this.dateToJulianDate(date));
+  }
+
   private defaultStandardAltitude(body: Ephem, distanceKm: number): number {
     if (body === Ephem.Sun) return -0.8333;
     if (body === Ephem.Moon) {
@@ -636,7 +816,33 @@ export class Astronomy {
     return -0.5667;
   }
 
+  private eclipticLongitude(position: number[], obliquity: number): number {
+    const [x, y, z] = position;
+    return Math.atan2(y * Math.cos(obliquity) + z * Math.sin(obliquity), x);
+  }
+
+  private async longitudeDifferenceFromSun(
+    body: Ephem,
+    julianDate: JulianDate
+  ): Promise<number> {
+    const sunPlace = await this.getApparentPlace(Ephem.Sun, julianDate);
+    const bodyPlace = await this.getApparentPlace(body, julianDate);
+    const obliquity =
+      TSOFA.jauObl06(julianDate.jd, julianDate.offset) +
+      TSOFA.jauNut06a(julianDate.jd, julianDate.offset).deps;
+    return (
+      this.eclipticLongitude(bodyPlace.position, obliquity) -
+      this.eclipticLongitude(sunPlace.position, obliquity)
+    );
+  }
+
   private normalizeDay(fraction: number): number {
     return TSOFA.jauAnp(fraction * this.twoPi) / this.twoPi;
+  }
+
+  private ttJulianDateToDate(julianDate: JulianDate): Date {
+    const tai = TSOFA.jauTttai(julianDate.jd, julianDate.offset);
+    const utc = TSOFA.jauTaiutc(tai.djm0, tai.djm1);
+    return this.julianDateToDate(new JulianDate(utc.djm0, utc.djm1));
   }
 }
