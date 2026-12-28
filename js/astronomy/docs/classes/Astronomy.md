@@ -6,7 +6,7 @@
 
 # Class: Astronomy
 
-Defined in: [astronomy.ts:37](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L37)
+Defined in: [astronomy.ts:31](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L31)
 
 This class implements miscellaneous methods to calculate planetary and solar system phenomena.
 
@@ -16,7 +16,7 @@ This class implements miscellaneous methods to calculate planetary and solar sys
 
 > **new Astronomy**(`ephem`): `Astronomy`
 
-Defined in: [astronomy.ts:74](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L74)
+Defined in: [astronomy.ts:78](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L78)
 
 Initializes a new instance of the Ephemerides class.
 
@@ -38,7 +38,7 @@ The implementation of JPL Development Ephemerides to use.
 
 > **dayseconds**: `number`
 
-Defined in: [astronomy.ts:41](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L41)
+Defined in: [astronomy.ts:35](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L35)
 
 Seconds per day.
 
@@ -48,7 +48,7 @@ Seconds per day.
 
 > **degToRad**: `number`
 
-Defined in: [astronomy.ts:46](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L46)
+Defined in: [astronomy.ts:40](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L40)
 
 Degrees to radians.
 
@@ -58,7 +58,7 @@ Degrees to radians.
 
 > **unixEpochJulianDate**: `number`
 
-Defined in: [astronomy.ts:51](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L51)
+Defined in: [astronomy.ts:45](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L45)
 
 Julian Date at the Unix epoch (1970-01-01T00:00:00Z).
 
@@ -68,7 +68,7 @@ Julian Date at the Unix epoch (1970-01-01T00:00:00Z).
 
 > **convertToEquatorialCoordinates**(`position`): [`EquatorialCoordinates`](EquatorialCoordinates.md)
 
-Defined in: [astronomy.ts:95](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L95)
+Defined in: [astronomy.ts:101](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L101)
 
 Convert an equatorial position vector to right ascension and declination. No precession or
 nutation is applied here; the frame of the result is the frame of the supplied vector
@@ -95,7 +95,7 @@ The right ascension (normalized to [0, 2π)) and declination, in radians.
 
 > **dateToJulianDate**(`date`): `JulianDate`
 
-Defined in: [astronomy.ts:105](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L105)
+Defined in: [astronomy.ts:111](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L111)
 
 Calculates the Julian Date from a given `Date` object.
 
@@ -119,7 +119,7 @@ A `JulianDate`.
 
 > **getApparentPlace**(`body`, `julianDate`, `deflectingBodies?`, `precessionNutationMatrix?`): `Promise`\<[`Place`](Place.md)\>
 
-Defined in: [astronomy.ts:125](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L125)
+Defined in: [astronomy.ts:131](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L131)
 
 Calculate the geocentric apparent position and velocity of a solar system body, corrected for
 light-time, gravitational deflection and aberration, and rotated by a precession-nutation
@@ -166,7 +166,7 @@ A promise that resolves to a Place in the rotated frame (position in km, velocit
 
 > **getAstrometricPlace**(`body`, `julianDate`, `previousDate?`, `originalDate?`): `Promise`\<[`Place`](Place.md)\>
 
-Defined in: [astronomy.ts:184](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L184)
+Defined in: [astronomy.ts:190](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L190)
 
 Calculate the astrometric position of a solar system body corrected for light-time by interpolating.
 
@@ -208,7 +208,7 @@ A promise that resolves to a Place.
 
 > **getEphemeris**(`body`, `julianDate`): `Promise`\<[`Place`](Place.md)\>
 
-Defined in: [astronomy.ts:226](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L226)
+Defined in: [astronomy.ts:232](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L232)
 
 Calculate ephemeris for planetary and solar system phenomena.
 
@@ -238,7 +238,7 @@ A promise that resolves to a Place.
 
 > **getGeometricPlace**(`body`, `julianDate`): `Promise`\<[`Place`](Place.md)\>
 
-Defined in: [astronomy.ts:241](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L241)
+Defined in: [astronomy.ts:247](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L247)
 
 Calculate the geometric geocentric position of a solar system body.
 
@@ -268,7 +268,7 @@ A promise that resolves to a Place.
 
 > **getPositionCorrectedForAberration**(`targetPosition`, `earthVelocity`): `number`[]
 
-Defined in: [astronomy.ts:260](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L260)
+Defined in: [astronomy.ts:266](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L266)
 
 Calculate the position of a target corrected for stellar aberration.
 This implementation follows the method used by the
@@ -300,7 +300,7 @@ An array of position coordinates.
 
 > **getPositionCorrectedForGravitationalDeflection**(`targetPosition`, `observerPosition`, `bodyPosition`, `gm`): `number`[]
 
-Defined in: [astronomy.ts:294](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L294)
+Defined in: [astronomy.ts:300](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L300)
 
 Calculates the corrected position for the gravitational deflection of light by a gravitating body.
 This is a port of the method used by NOVAS after Murray (1981), MNRAS 195, 639,
@@ -346,7 +346,7 @@ An array of position coordinates.
 
 > **getRiseTransitSet**(`body`, `julianDate`, `latitude`, `longitude`, `standardAltitude?`, `maxIterations?`): `Promise`\<[`RiseTransitSet`](RiseTransitSet.md)\<`JulianDate`\>\>
 
-Defined in: [astronomy.ts:357](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L357)
+Defined in: [astronomy.ts:363](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L363)
 
 Calculate the times at which a solar system body rises, transits and sets at an observer's
 location in the 24 hours starting at the given Julian date. The method follows Meeus,
@@ -413,7 +413,7 @@ A promise that resolves to a RiseTransitSet of JulianDates.
 
 > **getRiseTransitSet**(`body`, `date`, `latitude`, `longitude`, `standardAltitude?`, `maxIterations?`): `Promise`\<[`RiseTransitSet`](RiseTransitSet.md)\<`Date`\>\>
 
-Defined in: [astronomy.ts:381](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L381)
+Defined in: [astronomy.ts:387](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L387)
 
 Calculate the rise, transit and set times in the 24 hours starting at the given JavaScript
 `Date`, returning `Date` instances. A `Date` is an absolute instant, so a Date constructed
@@ -473,7 +473,7 @@ A promise that resolves to a RiseTransitSet of Dates.
 
 > **julianDateToDate**(`julianDate`): `Date`
 
-Defined in: [astronomy.ts:430](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L430)
+Defined in: [astronomy.ts:436](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L436)
 
 Calculates the Date from a given `JulianDate` object.
 
@@ -497,7 +497,7 @@ A `Date`.
 
 > **utcJulianDateToTt**(`jd`): `JulianDate`
 
-Defined in: [astronomy.ts:443](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L443)
+Defined in: [astronomy.ts:449](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/astronomy.ts#L449)
 
 Convert a UTC Julian Date to Terrestrial Time (within a few ms of TDB).
 

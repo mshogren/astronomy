@@ -25,12 +25,6 @@ import { RiseTransitSet } from './RiseTransitSet';
 
 export { EquatorialCoordinates, Place, RiseTransitSet };
 
-// Refinement stops when every correction is at most this many days (~0.86 s).
-const REFINEMENT_TOLERANCE_DAYS = 1e-5;
-
-// Default cap on refinement passes if the caller does not set one.
-const DEFAULT_MAX_ITERATIONS = 10;
-
 /**
  * This class implements miscellaneous methods to calculate planetary and solar system phenomena.
  */
@@ -55,6 +49,11 @@ export class Astronomy {
   private clightkmday: number;
 
   /**
+   * Default cap on refinement passes if the caller does not set one.
+   */
+  private defaultMaxIterations: number;
+
+  /**
    * Factor for the deflection formula: turns a gravitational parameter in AU^3/day^2 and a
    * separation in km into the dimensionless factor used for calculating deflection.
    */
@@ -64,6 +63,11 @@ export class Astronomy {
 
   /** Below this separation (1e-6 AU) no deflection is applied. */
   private minDeflectDistance: number;
+
+  /**
+   * Refinement stops when every correction is at most this many days (~0.86 s).
+   */
+  private riseTransitSetTolerance: number;
 
   private twoPi: number;
 
@@ -76,10 +80,12 @@ export class Astronomy {
     this.dayseconds = TSOFA.DAYSEC_$LI$();
     this.clight = ephem.clight / 1000;
     this.clightkmday = this.dayseconds * this.clight;
+    this.defaultMaxIterations = 10;
     this.deflectionFactor =
       (2.0 * ephem.au ** 3) / (this.dayseconds ** 2 * this.clight ** 2);
     this.ephem = ephem;
     this.minDeflectDistance = ephem.au * 1e-6;
+    this.riseTransitSetTolerance = 1e-5;
     this.twoPi = TSOFA.D2PI_$LI$();
     this.unixEpochJulianDate = 2440587.5;
   }
@@ -472,7 +478,7 @@ export class Astronomy {
     latitude: number,
     longitude: number,
     standardAltitude?: number,
-    maxIterations = DEFAULT_MAX_ITERATIONS
+    maxIterations = this.defaultMaxIterations
   ): Promise<RiseTransitSet<JulianDate>> {
     if (!Number.isInteger(maxIterations) || maxIterations < 0) {
       throw new RangeError('maxIterations must be a non-negative integer');
@@ -589,7 +595,7 @@ export class Astronomy {
         }
       }
 
-      if (largestCorrection <= REFINEMENT_TOLERANCE_DAYS) break;
+      if (largestCorrection <= this.riseTransitSetTolerance) break;
     }
 
     const timeAt = (m: number): JulianDate =>
