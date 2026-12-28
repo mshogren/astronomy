@@ -21,7 +21,7 @@ General information about architectural decision records is available at <https:
 * [ADR-0010](0010-compare-floating-point-results-with-an-ulp-budget.md) - Compare floating-point results with an ulp budget
 * [ADR-0011](0011-apply-delta-t-in-rise-transit-set.md) - Apply ΔT in rise, transit and set calculations
 * [ADR-0012](0012-use-a-distance-dependent-moon-standard-altitude.md) - Use a distance-dependent standard altitude for the Moon in rise/transit/set
-* [ADR-0013](0013-use-two-fixed-refinement-passes.md) - Use two fixed refinement passes in rise/transit/set
+* [ADR-0013](0013-use-a-capped-convergence-loop.md) - Use a capped convergence loop in rise/transit/set
 * [ADR-0014](0014-circumpolar-and-day-normalisation.md) - Circumpolar handling and day normalisation in rise/transit/set
 * [ADR-0015](0015-evaluate-sidereal-time-once-per-day.md) - Evaluate sidereal time once per day and interpolate it linearly
 
