@@ -363,6 +363,54 @@ describe(`getRiseTransitSet (Date)`, () => {
     ).toBeLessThan(500);
   });
 
+  it(`returns correct rise transit and set times in UTC for the Moon in Edmonton on 2013/3/21`, async () => {
+    const start = new Date(Date.UTC(2013, 2, 21, 6));
+    const actual = await systemUnderTest.getRiseTransitSet(
+      Ephem.Moon,
+      start,
+      53.5304709,
+      -113.455572
+    );
+    const locale = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Edmonton',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+      timeZoneName: 'shortOffset',
+    });
+    expect(locale.format(actual.rise!)).toEqual('2013-03-21, 13:42:57 GMT-6');
+    expect(locale.format(actual.transit)).toEqual('2013-03-21, 21:32:11 GMT-6');
+    expect(locale.format(actual.set!)).toEqual('2013-03-21, 04:40:21 GMT-6');
+  });
+
+  it(`returns correct rise transit and set times in UTC for the Sun in Edmonton on 2020/1/21`, async () => {
+    const start = new Date(Date.UTC(2020, 0, 21, 7));
+    const actual = await systemUnderTest.getRiseTransitSet(
+      Ephem.Sun,
+      start,
+      53.5304709,
+      -113.455572
+    );
+    const locale = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Edmonton',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+      timeZoneName: 'shortOffset',
+    });
+    expect(locale.format(actual.rise!)).toEqual('2020-01-21, 08:35:40 GMT-7');
+    expect(locale.format(actual.transit)).toEqual('2020-01-21, 12:45:03 GMT-7');
+    expect(locale.format(actual.set!)).toEqual('2020-01-21, 16:54:58 GMT-7');
+  });
+
   it(`treats a local-midnight Date as that instant`, async () => {
     // Local midnight at UTC-6 is 06:00 UTC, i.e. JD 2447240.75.
     const localMidnight = new Date(Date.UTC(1988, 2, 20, 6, 0, 0));
