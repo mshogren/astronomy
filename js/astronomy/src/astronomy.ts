@@ -26,10 +26,18 @@ import { Place } from './Place';
 import { RiseTransitSet, RiseTransitSetSolver } from './RiseTransitSet';
 import { ApparentPlaceProvider } from './ApparentPlaceProvider';
 import * as dates from './dates';
-import { AstronomicalModel } from './AstronomicalModels';
+import {
+  AstronomicalModel,
+  AstronomicalModelFactory,
+} from './AstronomicalModels';
 
-export { EquatorialCoordinates, Place, RiseTransitSet };
-export type { ApparentPlaceProvider };
+export {
+  AstronomicalModelFactory,
+  EquatorialCoordinates,
+  Place,
+  RiseTransitSet,
+};
+export type { ApparentPlaceProvider, AstronomicalModel };
 
 /**
  * This class implements miscellaneous methods to calculate planetary and solar system phenomena.
@@ -48,7 +56,7 @@ export class Astronomy implements ApparentPlaceProvider {
   /**
    * Initializes a new instance of the Astronomy class.
    * @param ephem - The implementation of JPL Development Ephemerides to use.
-   * @param model
+   * @param model - The precession-nutation, obliquity and sidereal-time model to use; defaults to the IAU 2006/2000A model.
    */
   constructor(ephem: Ephemerides, model?: AstronomicalModel) {
     TSOFA.DAYSEC_$LI$();
