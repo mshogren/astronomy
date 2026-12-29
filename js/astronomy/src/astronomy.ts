@@ -49,6 +49,8 @@ export class Astronomy implements ApparentPlaceProvider {
 
   private ephem: Ephemerides;
 
+  private model: AstronomicalModel;
+
   private moonPhaseSolver: MoonPhaseSolver;
 
   private riseTransitSetSolver: RiseTransitSetSolver;
@@ -67,11 +69,12 @@ export class Astronomy implements ApparentPlaceProvider {
     this.clight = ephem.clight / 1000;
     this.corrections = new ApparentCorrections(this.clight, ephem.au);
     this.ephem = ephem;
-    this.moonPhaseSolver = new MoonPhaseSolver(this, model);
+    this.model = model ?? AstronomicalModelFactory.iau2006a();
+    this.moonPhaseSolver = new MoonPhaseSolver(this, this.model);
     this.riseTransitSetSolver = new RiseTransitSetSolver(
       this,
       ephem.earthRadius,
-      model
+      this.model
     );
   }
 
@@ -79,26 +82,26 @@ export class Astronomy implements ApparentPlaceProvider {
    * Calculate the geocentric apparent position and velocity of a solar system body, corrected for
    * light-time, gravitational deflection and aberration, and rotated by a precession-nutation
    * matrix. By default the result is referred to the true equator and equinox of date using the
-   * IAU 2006/2000A matrix (`jauPnm06a`); pass the identity matrix as `precessionNutationMatrix`
-   * for the unrotated ICRF/GCRS axes. The velocity is the astrometric relative velocity rotated
+   * precession-nutation model selected in the constructor (IAU 2006/2000A, `jauPnm06a`, unless
+   * another model was supplied); pass the identity matrix as `precessionNutationMatrix` for the
+   * unrotated ICRF/GCRS axes. The velocity is the astrometric relative velocity rotated
    * by the same matrix; the frame rotation-rate term is not added. The Julian date is in
    * Terrestrial Time (TT/TDB); convert a UTC Julian date with `utcJulianDateToTt`
    * first.
    * @param body - A target to calculate the position for.
    * @param julianDate - A Julian date in Terrestrial Time (TT/TDB) to calculate the position for.
    * @param deflectingBodies - The solar system bodies to consider for the purposes of gravitational deflection.  Defaults to Sun, Jupiter, Saturn.
-   * @param precessionNutationMatrix - The precession-nutation matrix to rotate position and velocity by; defaults to the IAU 2006/2000A matrix (`jauPnm06a`) at `julianDate`.
+   * @param precessionNutationMatrix - The precession-nutation matrix to rotate position and velocity by; defaults to the matrix from the configured model at `julianDate` (IAU 2006/2000A by default).
    * @returns A promise that resolves to a Place in the rotated frame (position in km, velocity in km/s).
    */
   async getApparentPlace(
     body: Ephem,
     julianDate: JulianDate,
     deflectingBodies: Ephem[] = [Ephem.Sun, Ephem.Jupiter, Ephem.Saturn],
-    precessionNutationMatrix: number[][] = TSOFA.jauPnm06a(
-      julianDate.jd,
-      julianDate.offset
-    )
+    precessionNutationMatrix?: number[][]
   ): Promise<Place> {
+    const matrix =
+      precessionNutationMatrix ?? this.model.getPrecessionNutation(julianDate);
     const earth = await this.getEphemeris(Ephem.Earth, julianDate);
     const target = await this.getAstrometricPlace(body, julianDate);
 
@@ -135,8 +138,8 @@ export class Astronomy implements ApparentPlaceProvider {
     );
 
     return new Place(
-      TSOFA.jauRxp(precessionNutationMatrix, targetPosition).concat(
-        TSOFA.jauRxp(precessionNutationMatrix, target.velocity)
+      TSOFA.jauRxp(matrix, targetPosition).concat(
+        TSOFA.jauRxp(matrix, target.velocity)
       )
     );
   }
