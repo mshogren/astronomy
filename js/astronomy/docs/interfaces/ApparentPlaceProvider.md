@@ -38,7 +38,7 @@ The Julian date to calculate the place for.
 
 `Ephem`[]
 
-The solar system bodies to consider for the purposes of gravitational deflection. Defaults to Sun, Jupiter, Saturn.
+The solar system bodies to consider for the purposes of gravitational deflection; the standard models default to Sun, Jupiter, Saturn.
 
 ##### precessionNutationMatrix
 

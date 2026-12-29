@@ -90,14 +90,14 @@ export class Astronomy implements ApparentPlaceProvider {
    * first.
    * @param body - A target to calculate the position for.
    * @param julianDate - A Julian date in Terrestrial Time (TT/TDB) to calculate the position for.
-   * @param deflectingBodies - The solar system bodies to consider for the purposes of gravitational deflection.  Defaults to Sun, Jupiter, Saturn.
+   * @param deflectingBodies - The solar system bodies to consider for the purposes of gravitational deflection; defaults to the configured model's bodies (Sun, Jupiter, Saturn for the standard models).
    * @param precessionNutationMatrix - The precession-nutation matrix to rotate position and velocity by; defaults to the matrix from the configured model at `julianDate` (IAU 2006/2000A by default).
    * @returns A promise that resolves to a Place in the rotated frame (position in km, velocity in km/s).
    */
   async getApparentPlace(
     body: Ephem,
     julianDate: JulianDate,
-    deflectingBodies: Ephem[] = [Ephem.Sun, Ephem.Jupiter, Ephem.Saturn],
+    deflectingBodies?: Ephem[],
     precessionNutationMatrix?: number[][]
   ): Promise<Place> {
     const bodies = deflectingBodies ?? this.model.getDeflectingBodies();
