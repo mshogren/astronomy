@@ -112,24 +112,29 @@ export class Astronomy implements ApparentPlaceProvider {
     const bodies = deflectingBodies ?? this.model.getDeflectingBodies();
     const matrix =
       precessionNutationMatrix ?? this.model.getPrecessionNutation(julianDate);
-    const earth = await this.getEphemeris(Ephem.Earth, julianDate);
-    const target = await this.getAstrometricPlace(body, julianDate);
+    const [earth, target, deflectorData] = await Promise.all([
+      this.getEphemeris(Ephem.Earth, julianDate),
+      this.getAstrometricPlace(body, julianDate),
+      Promise.all(
+        bodies.map(async (deflector) => {
+          const [place, gm] = await Promise.all([
+            this.getEphemeris(deflector, julianDate),
+            this.ephem.getGravitationalParameter(deflector),
+          ]);
+          return { gm, place };
+        })
+      ),
+    ]);
 
-    const deflectors = await Promise.all(
-      bodies.map(async (deflector) => {
-        const [place, gm] = await Promise.all([
-          this.getEphemeris(deflector, julianDate),
-          this.ephem.getGravitationalParameter(deflector),
-        ]);
-        const relative = TSOFA.jauPmp(place.position, earth.position);
-        return {
-          gm,
-          place,
-          distance:
-            TSOFA.jauPdp(target.position, relative) / TSOFA.jauPm(relative),
-        };
-      })
-    );
+    const deflectors = deflectorData.map(({ gm, place }) => {
+      const relative = TSOFA.jauPmp(place.position, earth.position);
+      return {
+        gm,
+        place,
+        distance:
+          TSOFA.jauPdp(target.position, relative) / TSOFA.jauPm(relative),
+      };
+    });
     deflectors.sort((a, b) => b.distance - a.distance);
 
     let deflected = target.position;
@@ -204,9 +209,10 @@ export class Astronomy implements ApparentPlaceProvider {
     previousDate?: JulianDate,
     originalDate: JulianDate = julianDate
   ): Promise<Place> {
-    const earth = await this.getEphemeris(Ephem.Earth, originalDate);
-
-    const target = await this.getEphemeris(body, julianDate);
+    const [earth, target] = await Promise.all([
+      this.getEphemeris(Ephem.Earth, originalDate),
+      this.getEphemeris(body, julianDate),
+    ]);
 
     const geocentric = TSOFA.jauPmp(target.position, earth.position);
 
@@ -298,8 +304,10 @@ export class Astronomy implements ApparentPlaceProvider {
    * @returns A promise that resolves to a Place.
    */
   async getGeometricPlace(body: Ephem, julianDate: JulianDate): Promise<Place> {
-    const earth = await this.getEphemeris(Ephem.Earth, julianDate);
-    const target = await this.getEphemeris(body, julianDate);
+    const [earth, target] = await Promise.all([
+      this.getEphemeris(Ephem.Earth, julianDate),
+      this.getEphemeris(body, julianDate),
+    ]);
 
     return new Place(
       TSOFA.jauPmp(target.position, earth.position).concat(
