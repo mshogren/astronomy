@@ -124,7 +124,7 @@ export default class Series {
   async getCoefficientsForDate(date: JulianDate): Promise<number[]> {
     if (!this.fileHelper)
       throw new Error(`Series ${this.name} not fully initialized`);
-    const fileName = await this.fileHelper.getFileForDate(date);
+    const fileName = this.fileHelper.getFileForDate(date);
     const fileProperties = this.fileHelper.files.get(fileName);
     const fileStartDate = fileProperties?.startDate;
     const fileFinalDate = fileProperties?.finalDate;
