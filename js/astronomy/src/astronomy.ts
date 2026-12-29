@@ -52,6 +52,7 @@ export class Astronomy implements ApparentPlaceProvider {
     TSOFA.DAYSEC_$LI$();
     TSOFA.DD2R_$LI$();
     TSOFA.D2PI_$LI$();
+    TSOFA.DPI_$LI$();
     TSOFA.TTMTAI_$LI$();
     this.clight = ephem.clight / 1000;
     this.corrections = new ApparentCorrections(this.clight, ephem.au);
