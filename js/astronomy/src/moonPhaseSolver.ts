@@ -1,20 +1,29 @@
 import { Ephem, JulianDate } from '@tsastronomy/ephemerides';
 import { TSOFA } from '@tsastro/tsofa';
 import { ApparentPlaceProvider } from './ApparentPlaceProvider';
+import { Place } from './Place';
+import {
+  AstronomicalModel,
+  AstronomicalModelFactory,
+} from './AstronomicalModels';
 
 /**
  * Computes Moon phases and illuminated fractions in Terrestrial Time (TT/TDB),
  * following Meeus, Astronomical Algorithms chapters 41 and 49.
  */
 export class MoonPhaseSolver {
+  private model: AstronomicalModel;
+
   private provider: ApparentPlaceProvider;
 
   /**
    * Initializes a new instance of the MoonPhaseSolver class.
    * @param provider - Source of apparent places for the Sun and target body.
+   * @param model - The precession-nutation and obliquity model to use; defaults to the IAU 2006/2000A model.
    */
-  constructor(provider: ApparentPlaceProvider) {
+  constructor(provider: ApparentPlaceProvider, model?: AstronomicalModel) {
     this.provider = provider;
+    this.model = model ?? AstronomicalModelFactory.iau2006a();
   }
 
   /**
@@ -102,11 +111,8 @@ export class MoonPhaseSolver {
     body: Ephem,
     julianDate: JulianDate
   ): Promise<number> {
-    const sunPlace = await this.provider.getApparentPlace(
-      Ephem.Sun,
-      julianDate
-    );
-    const bodyPlace = await this.provider.getApparentPlace(body, julianDate);
+    const sunPlace = await this.getApparentPlace(Ephem.Sun, julianDate);
+    const bodyPlace = await this.getApparentPlace(body, julianDate);
     const sunDistance = TSOFA.jauPm(sunPlace.position);
     const bodyDistance = TSOFA.jauPm(bodyPlace.position);
     const cosElongation = Math.min(
@@ -130,18 +136,25 @@ export class MoonPhaseSolver {
     return Math.atan2(y * Math.cos(obliquity) + z * Math.sin(obliquity), x);
   }
 
+  private async getApparentPlace(
+    body: Ephem,
+    julianDate: JulianDate
+  ): Promise<Place> {
+    return this.provider.getApparentPlace(
+      body,
+      julianDate,
+      this.model.getDeflectingBodies(),
+      this.model.getPrecessionNutation(julianDate)
+    );
+  }
+
   private async longitudeDifferenceFromSun(
     body: Ephem,
     julianDate: JulianDate
   ): Promise<number> {
-    const sunPlace = await this.provider.getApparentPlace(
-      Ephem.Sun,
-      julianDate
-    );
-    const bodyPlace = await this.provider.getApparentPlace(body, julianDate);
-    const obliquity =
-      TSOFA.jauObl06(julianDate.jd, julianDate.offset) +
-      TSOFA.jauNut06a(julianDate.jd, julianDate.offset).deps;
+    const sunPlace = await this.getApparentPlace(Ephem.Sun, julianDate);
+    const bodyPlace = await this.getApparentPlace(body, julianDate);
+    const obliquity = this.model.getObliquity(julianDate);
     return (
       this.eclipticLongitude(bodyPlace.position, obliquity) -
       this.eclipticLongitude(sunPlace.position, obliquity)

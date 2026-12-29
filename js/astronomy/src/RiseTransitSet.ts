@@ -2,6 +2,10 @@ import { Ephem, JulianDate } from '@tsastronomy/ephemerides';
 import { TSOFA } from '@tsastro/tsofa';
 import { EquatorialCoordinates } from './EquatorialCoordinates';
 import { ApparentPlaceProvider } from './ApparentPlaceProvider';
+import {
+  AstronomicalModel,
+  AstronomicalModelFactory,
+} from './AstronomicalModels';
 
 /**
  * The times of rising, transit and setting of a solar-system body at an observer's location.
@@ -39,6 +43,8 @@ export class RiseTransitSetSolver {
 
   private earthRadius: number;
 
+  private model: AstronomicalModel;
+
   private provider: ApparentPlaceProvider;
 
   private riseTransitSetTolerance: number;
@@ -47,12 +53,18 @@ export class RiseTransitSetSolver {
    * Initializes a new instance of the RiseTransitSetSolver class.
    * @param provider - Source of apparent places for the local apparent positions.
    * @param earthRadius - The Earth's radius in kilometres.
+   * @param model - The precession-nutation and sidereal-time model to use; defaults to the IAU 2006/2000A model.
    */
-  constructor(provider: ApparentPlaceProvider, earthRadius: number) {
+  constructor(
+    provider: ApparentPlaceProvider,
+    earthRadius: number,
+    model?: AstronomicalModel
+  ) {
     this.defaultMaxIterations = 10;
     this.earthRadius = earthRadius;
     this.provider = provider;
     this.riseTransitSetTolerance = 1e-6;
+    this.model = model ?? AstronomicalModelFactory.iau2006a();
   }
 
   /**
@@ -111,17 +123,11 @@ export class RiseTransitSetSolver {
     const cal = TSOFA.jauJd2cal(julianDate.jd, julianDate.offset);
     const deltaTDays =
       TSOFA.jauDat(cal.iy, cal.im, cal.id, cal.fd) / TSOFA.DAYSEC;
-    const theta0 = TSOFA.jauGst06a(
-      julianDate.jd,
-      julianDate.offset,
-      julianDate.jd,
-      julianDate.offset
-    );
-    const thetaNext = TSOFA.jauGst06a(
-      julianDate.jd,
-      julianDate.offset + 1,
-      julianDate.jd,
-      julianDate.offset + 1
+    const theta0 = this.model.getSiderealTime(julianDate, julianDate);
+    const julianDateNext = new JulianDate(julianDate.jd, julianDate.offset + 1);
+    const thetaNext = this.model.getSiderealTime(
+      julianDateNext,
+      julianDateNext
     );
     // Rate of increase of apparent sidereal time over the day: one full turn plus the part
     // not wrapped by the angle normalisation.
@@ -215,7 +221,12 @@ export class RiseTransitSetSolver {
     body: Ephem,
     julianDate: JulianDate
   ): Promise<{ coordinates: EquatorialCoordinates; distance: number }> {
-    const place = await this.provider.getApparentPlace(body, julianDate);
+    const place = await this.provider.getApparentPlace(
+      body,
+      julianDate,
+      this.model.getDeflectingBodies(),
+      this.model.getPrecessionNutation(julianDate)
+    );
     return {
       coordinates: EquatorialCoordinates.fromPosition(place.position),
       distance: TSOFA.jauPm(place.position),
