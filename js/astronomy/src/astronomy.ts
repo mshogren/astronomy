@@ -112,9 +112,10 @@ export class Astronomy implements ApparentPlaceProvider {
     const bodies = deflectingBodies ?? this.model.getDeflectingBodies();
     const matrix =
       precessionNutationMatrix ?? this.model.getPrecessionNutation(julianDate);
+    const earthPromise = this.getEphemeris(Ephem.Earth, julianDate);
     const [earth, target, deflectorData] = await Promise.all([
-      this.getEphemeris(Ephem.Earth, julianDate),
-      this.getAstrometricPlace(body, julianDate),
+      earthPromise,
+      this.getAstrometricPlaceWithEarth(body, julianDate, earthPromise),
       Promise.all(
         bodies.map(async (deflector) => {
           const [place, gm] = await Promise.all([
@@ -209,35 +210,14 @@ export class Astronomy implements ApparentPlaceProvider {
     previousDate?: JulianDate,
     originalDate: JulianDate = julianDate
   ): Promise<Place> {
-    const [earth, target] = await Promise.all([
-      this.getEphemeris(Ephem.Earth, originalDate),
-      this.getEphemeris(body, julianDate),
-    ]);
-
-    const geocentric = TSOFA.jauPmp(target.position, earth.position);
-
-    const lt = TSOFA.jauPm(geocentric) / (this.clight * TSOFA.DAYSEC);
-
-    const newDate = new JulianDate(originalDate.jd, originalDate.offset - lt);
-
-    // Compare the normalized dates, not the raw offsets. JulianDate folds a negative offset into the
-    // integer part (jd - 1, offset + 1), so on any date whose offset is smaller than the light-time
-    // in days -- every 12h TT epoch, where offset is 0 -- a comparison of raw offsets sees a
-    // difference of about 1 on every pass and the recursion never terminates.
-    if (
-      previousDate &&
-      Math.abs(newDate.jd - previousDate.jd) +
-        Math.abs(newDate.offset - previousDate.offset) <
-        1e-16
-    ) {
-      return new Place(
-        TSOFA.jauPmp(target.position, earth.position).concat(
-          TSOFA.jauPmp(target.velocity, earth.velocity)
-        )
-      );
-    }
-
-    return this.getAstrometricPlace(body, newDate, julianDate, originalDate);
+    const earthPromise = this.getEphemeris(Ephem.Earth, originalDate);
+    return this.getAstrometricPlaceWithEarth(
+      body,
+      julianDate,
+      earthPromise,
+      previousDate,
+      originalDate
+    );
   }
 
   /**
@@ -478,6 +458,50 @@ export class Astronomy implements ApparentPlaceProvider {
       longitude,
       standardAltitude,
       maxIterations
+    );
+  }
+
+  private async getAstrometricPlaceWithEarth(
+    body: Ephem,
+    julianDate: JulianDate,
+    earthPromise: Promise<Place>,
+    previousDate?: JulianDate,
+    originalDate: JulianDate = julianDate
+  ): Promise<Place> {
+    const [earth, target] = await Promise.all([
+      earthPromise,
+      this.getEphemeris(body, julianDate),
+    ]);
+
+    const geocentric = TSOFA.jauPmp(target.position, earth.position);
+
+    const lt = TSOFA.jauPm(geocentric) / (this.clight * TSOFA.DAYSEC);
+
+    const newDate = new JulianDate(originalDate.jd, originalDate.offset - lt);
+
+    // Compare the normalized dates, not the raw offsets. JulianDate folds a negative offset into the
+    // integer part (jd - 1, offset + 1), so on any date whose offset is smaller than the light-time
+    // in days -- every 12h TT epoch, where offset is 0 -- a comparison of raw offsets sees a
+    // difference of about 1 on every pass and the recursion never terminates.
+    if (
+      previousDate &&
+      Math.abs(newDate.jd - previousDate.jd) +
+        Math.abs(newDate.offset - previousDate.offset) <
+        1e-16
+    ) {
+      return new Place(
+        TSOFA.jauPmp(target.position, earth.position).concat(
+          TSOFA.jauPmp(target.velocity, earth.velocity)
+        )
+      );
+    }
+
+    return this.getAstrometricPlaceWithEarth(
+      body,
+      newDate,
+      earthPromise,
+      julianDate,
+      originalDate
     );
   }
 }
