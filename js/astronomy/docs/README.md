@@ -24,6 +24,8 @@ The calculations provided should closely agree with the data provided by the
 - [AstronomicalModelFactory](classes/AstronomicalModelFactory.md)
 - [Astronomy](classes/Astronomy.md)
 - [EquatorialCoordinates](classes/EquatorialCoordinates.md)
+- [ExactDateModelCache](classes/ExactDateModelCache.md)
+- [PassThroughModelCache](classes/PassThroughModelCache.md)
 - [Place](classes/Place.md)
 - [RiseTransitSet](classes/RiseTransitSet.md)
 
@@ -31,3 +33,4 @@ The calculations provided should closely agree with the data provided by the
 
 - [ApparentPlaceProvider](interfaces/ApparentPlaceProvider.md)
 - [AstronomicalModel](interfaces/AstronomicalModel.md)
+- [AstronomicalModelCache](interfaces/AstronomicalModelCache.md)
