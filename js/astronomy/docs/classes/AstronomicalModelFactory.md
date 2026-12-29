@@ -23,13 +23,13 @@ precession-nutation, obliquity and sidereal-time models.
 
 ## Methods
 
-### iau1982()
+### iau1980()
 
-> `static` **iau1982**(): [`AstronomicalModel`](../interfaces/AstronomicalModel.md)
+> `static` **iau1980**(): [`AstronomicalModel`](../interfaces/AstronomicalModel.md)
 
 Defined in: [AstronomicalModels.ts:44](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/AstronomicalModels.ts#L44)
 
-Create the IAU 1982-compatible model: IAU 1976 precession and IAU 1980
+Create the IAU 1980-compatible model: IAU 1976 precession and IAU 1980
 nutation (`jauPnm80`, `jauNut80`), IAU 1980 mean obliquity (`jauObl80`)
 and GMST82 sidereal time (`jauGmst82`).
 
@@ -62,7 +62,7 @@ A model using the IAU 2000A precession-nutation model.
 
 > `static` **iau2000b**(): [`AstronomicalModel`](../interfaces/AstronomicalModel.md)
 
-Defined in: [AstronomicalModels.ts:81](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/AstronomicalModels.ts#L81)
+Defined in: [AstronomicalModels.ts:82](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/AstronomicalModels.ts#L82)
 
 Create the IAU 2000B model: `jauPnm00b` precession-nutation, `jauNut00b`
 nutation on IAU 1980 mean obliquity, and `jauGst00b` sidereal time.
@@ -79,7 +79,7 @@ A model using the IAU 2000B precession-nutation model.
 
 > `static` **iau2006a**(): [`AstronomicalModel`](../interfaces/AstronomicalModel.md)
 
-Defined in: [AstronomicalModels.ts:98](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/AstronomicalModels.ts#L98)
+Defined in: [AstronomicalModels.ts:100](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/AstronomicalModels.ts#L100)
 
 Create the IAU 2006/2000A model (the default): `jauPnm06a`
 precession-nutation, `jauObl06` with `jauNut06a` nutation, and

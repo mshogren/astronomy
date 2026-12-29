@@ -36,12 +36,12 @@ export interface AstronomicalModel {
  */
 export class AstronomicalModelFactory {
   /**
-   * Create the IAU 1982-compatible model: IAU 1976 precession and IAU 1980
+   * Create the IAU 1980-compatible model: IAU 1976 precession and IAU 1980
    * nutation (`jauPnm80`, `jauNut80`), IAU 1980 mean obliquity (`jauObl80`)
    * and GMST82 sidereal time (`jauGmst82`).
    * @returns A model using the IAU 1976/1980 precession-nutation and GMST82.
    */
-  static iau1982(): AstronomicalModel {
+  static iau1980(): AstronomicalModel {
     return {
       getObliquity: (julianDate) =>
         TSOFA.jauObl80(julianDate.jd, julianDate.offset) +
@@ -49,7 +49,7 @@ export class AstronomicalModelFactory {
       getPrecessionNutation: (julianDate) =>
         TSOFA.jauPnm80(julianDate.jd, julianDate.offset),
       getSiderealTime: (julianDateUT) =>
-        TSOFA.jauGmst82(julianDateUT.jd, julianDateUT.offset),
+        TSOFA.jauGst94(julianDateUT.jd, julianDateUT.offset),
     };
   }
   /**
@@ -61,6 +61,7 @@ export class AstronomicalModelFactory {
     return {
       getObliquity: (julianDate) =>
         TSOFA.jauObl80(julianDate.jd, julianDate.offset) +
+        TSOFA.jauPr00(julianDate.jd, julianDate.offset).depspr +
         TSOFA.jauNut00a(julianDate.jd, julianDate.offset).deps,
       getPrecessionNutation: (julianDate) =>
         TSOFA.jauPnm00a(julianDate.jd, julianDate.offset),
@@ -82,6 +83,7 @@ export class AstronomicalModelFactory {
     return {
       getObliquity: (julianDate) =>
         TSOFA.jauObl80(julianDate.jd, julianDate.offset) +
+        TSOFA.jauPr00(julianDate.jd, julianDate.offset).depspr +
         TSOFA.jauNut00b(julianDate.jd, julianDate.offset).deps,
       getPrecessionNutation: (julianDate) =>
         TSOFA.jauPnm00b(julianDate.jd, julianDate.offset),
