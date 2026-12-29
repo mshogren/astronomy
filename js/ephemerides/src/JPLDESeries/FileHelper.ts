@@ -31,6 +31,11 @@ export default class FileHelper {
 
   private cache: Map<string, Array<number>> = new Map<string, Array<number>>();
 
+  private pending: Map<string, Promise<Array<number>>> = new Map<
+    string,
+    Promise<Array<number>>
+  >();
+
   private constructor(seriesUrl: string) {
     this.seriesUrl = seriesUrl;
   }
@@ -63,16 +68,21 @@ export default class FileHelper {
     fileName: string,
     interval: number
   ): Promise<number[]> {
-    let coefficients: Array<number>;
     const key = `${fileName}#${interval}`;
-    if (this.cache.has(key)) {
-      coefficients = this.cache.get(key) ?? [];
-    } else {
-      if (this.cache.size > 100) this.cache.clear();
-      coefficients = await this.getCoefficientsForInterval(fileName, interval);
-      this.cache.set(key, coefficients);
-    }
-    return coefficients;
+    if (this.cache.has(key)) return this.cache.get(key) ?? [];
+    const inFlight = this.pending.get(key);
+    if (inFlight) return inFlight;
+    if (this.cache.size > 100) this.cache.clear();
+    const request = this.getCoefficientsForInterval(fileName, interval)
+      .then((coefficients) => {
+        this.cache.set(key, coefficients);
+        return coefficients;
+      })
+      .finally(() => {
+        this.pending.delete(key);
+      });
+    this.pending.set(key, request);
+    return request;
   }
 
   async getCoefficientsForInterval(
@@ -91,7 +101,7 @@ export default class FileHelper {
     return matches?.length ? matches.map(parseFloat) : [];
   }
 
-  async getFileForDate(date: JulianDate): Promise<string> {
+  getFileForDate(date: JulianDate): string {
     const entry = Array.from(this.files?.entries() ?? [])
       .reverse()
       .find(([, value]) => value.startDate <= date.jd + date.offset);

@@ -74,6 +74,8 @@ const zeroes = [0, 0, 0, 0, 0, 0];
 export class Ephemerides {
   private series?: Series;
 
+  private seriesPromise?: Promise<Series>;
+
   /**
    * Initializes a new instance of the Ephemerides class.
    * @param id - The identifier of the JPL DE series to use - for example 441.
@@ -267,10 +269,18 @@ export class Ephemerides {
     return emb.map((e, i) => e + moon[i] - moon[i] / (1 + series.emrat));
   }
 
-  private async getSeries(): Promise<Series> {
-    const temp =
-      this.series ?? (await Series.initialize(this.id, this.baseUrl));
-    this.series = temp;
-    return this.series;
+  private getSeries(): Promise<Series> {
+    if (!this.seriesPromise) {
+      this.seriesPromise = Series.initialize(this.id, this.baseUrl)
+        .then((series) => {
+          this.series = series;
+          return series;
+        })
+        .catch((error) => {
+          this.seriesPromise = undefined;
+          throw error;
+        });
+    }
+    return this.seriesPromise;
   }
 }
