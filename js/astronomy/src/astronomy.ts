@@ -80,37 +80,13 @@ export class Astronomy implements ApparentPlaceProvider {
   }
 
   /**
-   * Convert an equatorial position vector to right ascension and declination. No precession or
-   * nutation is applied here; the frame of the result is the frame of the supplied vector
-   * (for example, the true equator and equinox of date from {@link getApparentPlace}, or the
-   * ICRF/J2000 axes from {@link getAstrometricPlace}).
-   * @param position - The three-component position vector to convert.
-   * @returns The right ascension (normalized to [0, 2π)) and declination, in radians.
-   */
-  convertToEquatorialCoordinates(position: number[]): EquatorialCoordinates {
-    return EquatorialCoordinates.fromPosition(position);
-  }
-
-  /**
-   * Calculates the UTC Julian Date from a given `Date` object. A `Date` is an absolute
-   * UTC instant; this conversion applies no TT or ΔT adjustment. Use
-   * {@link utcJulianDateToTt} before passing the result to a method that takes TT/TDB
-   * Julian dates.
-   * @param date - The UTC date to convert.
-   * @returns A `JulianDate` in UTC.
-   */
-  dateToJulianDate(date: Date): JulianDate {
-    return dates.dateToJulianDate(date);
-  }
-
-  /**
    * Calculate the geocentric apparent position and velocity of a solar system body, corrected for
    * light-time, gravitational deflection and aberration, and rotated by a precession-nutation
    * matrix. By default the result is referred to the true equator and equinox of date using the
    * IAU 2006/2000A matrix (`jauPnm06a`); pass the identity matrix as `precessionNutationMatrix`
    * for the unrotated ICRF/GCRS axes. The velocity is the astrometric relative velocity rotated
    * by the same matrix; the frame rotation-rate term is not added. The Julian date is in
-   * Terrestrial Time (TT/TDB); convert a UTC Julian date with {@link utcJulianDateToTt}
+   * Terrestrial Time (TT/TDB); convert a UTC Julian date with `utcJulianDateToTt`
    * first.
    * @param body - A target to calculate the position for.
    * @param julianDate - A Julian date in Terrestrial Time (TT/TDB) to calculate the position for.
@@ -486,26 +462,5 @@ export class Astronomy implements ApparentPlaceProvider {
       standardAltitude,
       maxIterations
     );
-  }
-
-  /**
-   * Calculates the UTC `Date` from a given `JulianDate` in UTC. This conversion applies no
-   * TT or ΔT adjustment; use it for UTC Julian dates (such as rise/transit/set results).
-   * @param julianDate - The UTC `JulianDate` to convert.
-   * @returns A UTC `Date`.
-   */
-  julianDateToDate(julianDate: JulianDate): Date {
-    return dates.julianDateToDate(julianDate);
-  }
-
-  /**
-   * Convert a UTC Julian Date to Terrestrial Time (within a few ms of TDB), for methods
-   * that take TT/TDB Julian dates such as {@link getApparentPlace}. The Date overloads of
-   * those methods perform the UTC/TT conversion themselves.
-   * @param julianDate - The UTC JulianDate to convert.
-   * @returns The Julian Date in Terrestrial Time.
-   */
-  utcJulianDateToTt(julianDate: JulianDate): JulianDate {
-    return dates.utcJulianDateToTt(julianDate);
   }
 }

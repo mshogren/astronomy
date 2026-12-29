@@ -6,6 +6,7 @@ import { EquatorialCoordinates } from './EquatorialCoordinates';
 import { Place } from './Place';
 import './equatorialCoordinatesMatcher';
 import './placeMatchers';
+import { dateToJulianDate, utcJulianDateToTt } from './dates';
 
 const ephem = new Ephemerides('test', '../../content/');
 const identityMatrix = [
@@ -174,11 +175,9 @@ describe(`convertToEquatorialCoordinates`, () => {
   it(`converts the apparent place to true-of-date RA/Dec (Horizons)`, async () => {
     const place = await systemUnderTest.getApparentPlace(
       Ephem.Venus,
-      systemUnderTest.utcJulianDateToTt(new JulianDate(2448976, 0.5))
+      utcJulianDateToTt(new JulianDate(2448976, 0.5))
     );
-    const actual = systemUnderTest.convertToEquatorialCoordinates(
-      place.position
-    );
+    const actual = EquatorialCoordinates.fromPosition(place.position);
     const arcsecToRad = systemUnderTest.degToRad / 3600;
     const expectedRa =
       316.173514509 * systemUnderTest.degToRad + 53 * 1e-3 * arcsecToRad;
@@ -198,9 +197,7 @@ describe(`convertToEquatorialCoordinates`, () => {
       Ephem.Venus,
       new JulianDate(2448976, 0.5)
     );
-    const actual = systemUnderTest.convertToEquatorialCoordinates(
-      place.position
-    );
+    const actual = EquatorialCoordinates.fromPosition(place.position);
     const expectedRa = 316.17273894 * systemUnderTest.degToRad;
     const expectedDec = -18.888011707 * systemUnderTest.degToRad;
     expect(actual).toBeCloseToEquatorialCoordinates(
@@ -224,11 +221,9 @@ describe(`convertToEquatorialCoordinates`, () => {
   it(`converts the astrometric place to ICRF/J2000 RA/Dec (Horizons)`, async () => {
     const place = await systemUnderTest.getAstrometricPlace(
       Ephem.Venus,
-      systemUnderTest.utcJulianDateToTt(new JulianDate(2448976, 0.5))
+      utcJulianDateToTt(new JulianDate(2448976, 0.5))
     );
-    const actual = systemUnderTest.convertToEquatorialCoordinates(
-      place.position
-    );
+    const actual = EquatorialCoordinates.fromPosition(place.position);
     const expectedRa = 316.272432628 * systemUnderTest.degToRad;
     const expectedDec = -18.859875235 * systemUnderTest.degToRad;
     expect(actual).toBeCloseToEquatorialCoordinates(
@@ -246,9 +241,7 @@ describe(`convertToEquatorialCoordinates`, () => {
       Ephem.Venus,
       new JulianDate(2448976, 0.5)
     );
-    const actual = systemUnderTest.convertToEquatorialCoordinates(
-      place.position
-    );
+    const actual = EquatorialCoordinates.fromPosition(place.position);
     const expectedRa = 316.271642647 * systemUnderTest.degToRad;
     const expectedDec = -18.860122629 * systemUnderTest.degToRad;
     expect(actual).toBeCloseToEquatorialCoordinates(
@@ -540,8 +533,8 @@ describe(`getRiseTransitSet (Date)`, () => {
 describe(`getApproximateDateOfNextMoonPhase`, () => {
   const systemUnderTest = new Astronomy(ephem);
   const ttStart = (date: Date): JulianDate => {
-    const utc = systemUnderTest.dateToJulianDate(date);
-    return systemUnderTest.utcJulianDateToTt(utc);
+    const utc = dateToJulianDate(date);
+    return utcJulianDateToTt(utc);
   };
   const ttToUtcMs = (jd: number, iy: number, im: number, id: number): number =>
     (jd - systemUnderTest.unixEpochJulianDate) *
@@ -625,8 +618,8 @@ describe(`getApproximateDateOfNextMoonPhase`, () => {
 describe(`getDateOfPhase`, () => {
   const systemUnderTest = new Astronomy(ephem);
   const ttStart = (date: Date): JulianDate => {
-    const utc = systemUnderTest.dateToJulianDate(date);
-    return systemUnderTest.utcJulianDateToTt(utc);
+    const utc = dateToJulianDate(date);
+    return utcJulianDateToTt(utc);
   };
 
   // Meeus, Astronomical Algorithms, chapter 49, example 49.a: New Moon of 1977 February 18
@@ -722,7 +715,7 @@ describe(`getIlluminatedFraction`, () => {
   it(`matches Horizons for Venus on December 20, 1992`, async () => {
     const actual = await systemUnderTest.getIlluminatedFraction(
       Ephem.Venus,
-      systemUnderTest.utcJulianDateToTt(new JulianDate(2448976, 0.5))
+      utcJulianDateToTt(new JulianDate(2448976, 0.5))
     );
     expect(Math.abs(actual * 100 - 64.66139)).toBeLessThan(0.01);
 
@@ -736,7 +729,7 @@ describe(`getIlluminatedFraction`, () => {
   it(`is one for the Sun`, async () => {
     const actual = await systemUnderTest.getIlluminatedFraction(
       Ephem.Sun,
-      systemUnderTest.utcJulianDateToTt(new JulianDate(2448976, 0.5))
+      utcJulianDateToTt(new JulianDate(2448976, 0.5))
     );
     expect(actual).toBeCloseTo(1, 12);
 
@@ -754,17 +747,5 @@ describe(`getIlluminatedFraction`, () => {
         new Date('not a date')
       )
     ).rejects.toThrow(RangeError);
-  });
-});
-
-describe(`date helpers`, () => {
-  const systemUnderTest = new Astronomy(ephem);
-
-  it(`round-trips a UTC Date through a UTC Julian Date`, () => {
-    const date = new Date(Date.UTC(1992, 11, 20, 12));
-    const julianDate = systemUnderTest.dateToJulianDate(date);
-    expect(systemUnderTest.julianDateToDate(julianDate).getTime()).toBe(
-      date.getTime()
-    );
   });
 });
