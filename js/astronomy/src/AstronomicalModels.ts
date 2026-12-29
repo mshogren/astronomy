@@ -7,6 +7,54 @@ const defaultDeflectingBodies: readonly Ephem[] = Object.freeze([
   Ephem.Saturn,
 ]);
 
+const CACHE_MAX_ENTRIES = 512;
+
+function dateKey(julianDate: JulianDate): string {
+  return `${julianDate.jd},${julianDate.offset}`;
+}
+
+function cacheSet<T>(cache: Map<string, T>, key: string, value: T): void {
+  if (cache.size >= CACHE_MAX_ENTRIES) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+  cache.set(key, value);
+}
+
+function cachedByDate<T>(
+  compute: (julianDate: JulianDate) => T,
+  copy?: (value: T) => T
+): (julianDate: JulianDate) => T {
+  const cache = new Map<string, T>();
+  return (julianDate) => {
+    const key = dateKey(julianDate);
+    if (cache.has(key)) {
+      const value = cache.get(key) as T;
+      return copy ? copy(value) : value;
+    }
+    const value = compute(julianDate);
+    cacheSet(cache, key, value);
+    return copy ? copy(value) : value;
+  };
+}
+
+function cachedByPair<T>(
+  compute: (julianDateUT: JulianDate, julianDateTT: JulianDate) => T
+): (julianDateUT: JulianDate, julianDateTT: JulianDate) => T {
+  const cache = new Map<string, T>();
+  return (julianDateUT, julianDateTT) => {
+    const key = `${dateKey(julianDateUT)}|${dateKey(julianDateTT)}`;
+    if (cache.has(key)) return cache.get(key) as T;
+    const value = compute(julianDateUT, julianDateTT);
+    cacheSet(cache, key, value);
+    return value;
+  };
+}
+
+function cloneMatrix(matrix: number[][]): number[][] {
+  return matrix.map((row) => [...row]);
+}
+
 /**
  * The precession-nutation, obliquity and sidereal-time models used by the
  * astronomical calculations. Use {@link AstronomicalModelFactory} to obtain
@@ -60,13 +108,18 @@ export class AstronomicalModelFactory {
     ]);
     return {
       getDeflectingBodies: () => [...bodies],
-      getObliquity: (julianDate) =>
-        TSOFA.jauObl80(julianDate.jd, julianDate.offset) +
-        TSOFA.jauNut80(julianDate.jd, julianDate.offset).deps,
-      getPrecessionNutation: (julianDate) =>
-        TSOFA.jauPnm80(julianDate.jd, julianDate.offset),
-      getSiderealTime: (julianDateUT) =>
-        TSOFA.jauGst94(julianDateUT.jd, julianDateUT.offset),
+      getObliquity: cachedByDate(
+        (julianDate) =>
+          TSOFA.jauObl80(julianDate.jd, julianDate.offset) +
+          TSOFA.jauNut80(julianDate.jd, julianDate.offset).deps
+      ),
+      getPrecessionNutation: cachedByDate(
+        (julianDate) => TSOFA.jauPnm80(julianDate.jd, julianDate.offset),
+        cloneMatrix
+      ),
+      getSiderealTime: cachedByDate((julianDateUT) =>
+        TSOFA.jauGst94(julianDateUT.jd, julianDateUT.offset)
+      ),
     };
   }
   /**
@@ -82,19 +135,24 @@ export class AstronomicalModelFactory {
     ]);
     return {
       getDeflectingBodies: () => [...bodies],
-      getObliquity: (julianDate) =>
-        TSOFA.jauObl80(julianDate.jd, julianDate.offset) +
-        TSOFA.jauPr00(julianDate.jd, julianDate.offset).depspr +
-        TSOFA.jauNut00a(julianDate.jd, julianDate.offset).deps,
-      getPrecessionNutation: (julianDate) =>
-        TSOFA.jauPnm00a(julianDate.jd, julianDate.offset),
-      getSiderealTime: (julianDateUT, julianDateTT) =>
+      getObliquity: cachedByDate(
+        (julianDate) =>
+          TSOFA.jauObl80(julianDate.jd, julianDate.offset) +
+          TSOFA.jauPr00(julianDate.jd, julianDate.offset).depspr +
+          TSOFA.jauNut00a(julianDate.jd, julianDate.offset).deps
+      ),
+      getPrecessionNutation: cachedByDate(
+        (julianDate) => TSOFA.jauPnm00a(julianDate.jd, julianDate.offset),
+        cloneMatrix
+      ),
+      getSiderealTime: cachedByPair((julianDateUT, julianDateTT) =>
         TSOFA.jauGst00a(
           julianDateUT.jd,
           julianDateUT.offset,
           julianDateTT.jd,
           julianDateTT.offset
-        ),
+        )
+      ),
     };
   }
   /**
@@ -110,14 +168,19 @@ export class AstronomicalModelFactory {
     ]);
     return {
       getDeflectingBodies: () => [...bodies],
-      getObliquity: (julianDate) =>
-        TSOFA.jauObl80(julianDate.jd, julianDate.offset) +
-        TSOFA.jauPr00(julianDate.jd, julianDate.offset).depspr +
-        TSOFA.jauNut00b(julianDate.jd, julianDate.offset).deps,
-      getPrecessionNutation: (julianDate) =>
-        TSOFA.jauPnm00b(julianDate.jd, julianDate.offset),
-      getSiderealTime: (julianDateUT) =>
-        TSOFA.jauGst00b(julianDateUT.jd, julianDateUT.offset),
+      getObliquity: cachedByDate(
+        (julianDate) =>
+          TSOFA.jauObl80(julianDate.jd, julianDate.offset) +
+          TSOFA.jauPr00(julianDate.jd, julianDate.offset).depspr +
+          TSOFA.jauNut00b(julianDate.jd, julianDate.offset).deps
+      ),
+      getPrecessionNutation: cachedByDate(
+        (julianDate) => TSOFA.jauPnm00b(julianDate.jd, julianDate.offset),
+        cloneMatrix
+      ),
+      getSiderealTime: cachedByDate((julianDateUT) =>
+        TSOFA.jauGst00b(julianDateUT.jd, julianDateUT.offset)
+      ),
     };
   }
   /**
@@ -133,18 +196,23 @@ export class AstronomicalModelFactory {
     ]);
     return {
       getDeflectingBodies: () => [...bodies],
-      getObliquity: (julianDate) =>
-        TSOFA.jauObl06(julianDate.jd, julianDate.offset) +
-        TSOFA.jauNut06a(julianDate.jd, julianDate.offset).deps,
-      getPrecessionNutation: (julianDate) =>
-        TSOFA.jauPnm06a(julianDate.jd, julianDate.offset),
-      getSiderealTime: (julianDateUT, julianDateTT) =>
+      getObliquity: cachedByDate(
+        (julianDate) =>
+          TSOFA.jauObl06(julianDate.jd, julianDate.offset) +
+          TSOFA.jauNut06a(julianDate.jd, julianDate.offset).deps
+      ),
+      getPrecessionNutation: cachedByDate(
+        (julianDate) => TSOFA.jauPnm06a(julianDate.jd, julianDate.offset),
+        cloneMatrix
+      ),
+      getSiderealTime: cachedByPair((julianDateUT, julianDateTT) =>
         TSOFA.jauGst06a(
           julianDateUT.jd,
           julianDateUT.offset,
           julianDateTT.jd,
           julianDateTT.offset
-        ),
+        )
+      ),
     };
   }
 }
