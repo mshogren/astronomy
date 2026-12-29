@@ -47,12 +47,12 @@ export interface AstronomicalModel {
  */
 export class AstronomicalModelFactory {
   /**
-   * Create the IAU 1980-compatible model: IAU 1976 precession and IAU 1980
-   * nutation (`jauPnm80`, `jauNut80`), IAU 1980 mean obliquity (`jauObl80`)
-   * and apparent sidereal time from GMST82 plus the equation of the equinoxes
-   * (`jauGst94`).
+   * Create the legacy IAU model: IAU 1976 precession and IAU 1980 nutation
+   * (`jauPnm80`, `jauNut80`), obliquity from IAU 1980 mean obliquity plus the
+   * `jauNut80` nutation (`jauObl80` + `jauNut80`), and apparent sidereal time
+   * from `jauGst94`.
    * @param deflectingBodies - The solar system bodies to consider for the purposes of gravitational deflection.  Defaults to Sun, Jupiter, Saturn.
-   * @returns A model using the IAU 1976/1980 precession-nutation and GAST94.
+   * @returns A model using IAU 1976 precession, IAU 1980 nutation and `jauGst94`.
    */
   static iau1980(deflectingBodies?: readonly Ephem[]): AstronomicalModel {
     const bodies = Object.freeze([

@@ -29,10 +29,10 @@ precession-nutation, obliquity and sidereal-time models.
 
 Defined in: [AstronomicalModels.ts:57](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/AstronomicalModels.ts#L57)
 
-Create the IAU 1980-compatible model: IAU 1976 precession and IAU 1980
-nutation (`jauPnm80`, `jauNut80`), IAU 1980 mean obliquity (`jauObl80`)
-and apparent sidereal time from GMST82 plus the equation of the equinoxes
-(`jauGst94`).
+Create the legacy IAU model: IAU 1976 precession and IAU 1980 nutation
+(`jauPnm80`, `jauNut80`), obliquity from IAU 1980 mean obliquity plus the
+`jauNut80` nutation (`jauObl80` + `jauNut80`), and apparent sidereal time
+from `jauGst94`.
 
 #### Parameters
 
@@ -46,7 +46,7 @@ The solar system bodies to consider for the purposes of gravitational deflection
 
 [`AstronomicalModel`](../interfaces/AstronomicalModel.md)
 
-A model using the IAU 1976/1980 precession-nutation and GAST94.
+A model using IAU 1976 precession, IAU 1980 nutation and `jauGst94`.
 
 ---
 
