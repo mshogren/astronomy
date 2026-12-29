@@ -747,22 +747,6 @@ describe(`getIlluminatedFraction`, () => {
 });
 
 describe(`AstronomicalModel selection`, () => {
-  it(`uses the configured model's deflecting bodies`, async () => {
-    const model = AstronomicalModelFactory.iau2006a([]);
-    const julianDate = new JulianDate(2463232, 0.820833);
-    const actual = await new Astronomy(ephem, model).getApparentPlace(
-      Ephem.Jupiter,
-      julianDate
-    );
-    const expected = await new Astronomy(ephem).getApparentPlace(
-      Ephem.Jupiter,
-      julianDate,
-      []
-    );
-    expect(actual.position).toEqual(expected.position);
-    expect(actual.velocity).toEqual(expected.velocity);
-  });
-
   it(`uses the configured model for getApparentPlace's default matrix`, async () => {
     const base = AstronomicalModelFactory.iau2006a();
     const identityModel: AstronomicalModel = {

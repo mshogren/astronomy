@@ -6,7 +6,7 @@
 
 # Interface: AstronomicalModel
 
-Defined in: [AstronomicalModels.ts:11](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/AstronomicalModels.ts#L11)
+Defined in: [AstronomicalModels.ts:15](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/AstronomicalModels.ts#L15)
 
 The precession-nutation, obliquity and sidereal-time models used by the
 astronomical calculations. Use [AstronomicalModelFactory](../classes/AstronomicalModelFactory.md) to obtain
@@ -18,7 +18,7 @@ an implementation.
 
 > **getDeflectingBodies**(): `Ephem`[]
 
-Defined in: [AstronomicalModels.ts:16](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/AstronomicalModels.ts#L16)
+Defined in: [AstronomicalModels.ts:20](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/AstronomicalModels.ts#L20)
 
 Gets the bodies to be used for calculating gravitational deflection.
 
@@ -34,7 +34,7 @@ The array of solar system bodies to consider for the purposes of gravitational d
 
 > **getObliquity**(`julianDate`): `number`
 
-Defined in: [AstronomicalModels.ts:23](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/AstronomicalModels.ts#L23)
+Defined in: [AstronomicalModels.ts:27](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/AstronomicalModels.ts#L27)
 
 Calculate the true obliquity of the ecliptic for a Terrestrial Time (TT/TDB)
 date: the mean obliquity plus the nutation in obliquity.
@@ -59,7 +59,7 @@ The true obliquity of the ecliptic in radians.
 
 > **getPrecessionNutation**(`julianDate`): `number`[][]
 
-Defined in: [AstronomicalModels.ts:30](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/AstronomicalModels.ts#L30)
+Defined in: [AstronomicalModels.ts:34](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/AstronomicalModels.ts#L34)
 
 Form the precession-nutation matrix that rotates vectors from the GCRS to the
 true equator and equinox of date.
@@ -84,7 +84,7 @@ The 3x3 precession-nutation matrix.
 
 > **getSiderealTime**(`julianDateUT`, `julianDateTT`): `number`
 
-Defined in: [AstronomicalModels.ts:37](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/AstronomicalModels.ts#L37)
+Defined in: [AstronomicalModels.ts:41](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/AstronomicalModels.ts#L41)
 
 Calculate Greenwich apparent sidereal time.
 
