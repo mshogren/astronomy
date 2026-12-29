@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Ephem, Ephemerides, JulianDate } from '@tsastronomy/ephemerides';
 import { TSOFA } from '@tsastro/tsofa';
-import { Astronomy } from './astronomy';
+import { Astronomy, AstronomicalModelFactory } from './astronomy';
 import { EquatorialCoordinates } from './EquatorialCoordinates';
 import { Place } from './Place';
+import type { AstronomicalModel } from './AstronomicalModels';
 import './equatorialCoordinatesMatcher';
 import './placeMatchers';
 import {
@@ -742,5 +743,26 @@ describe(`getIlluminatedFraction`, () => {
         new Date('not a date')
       )
     ).rejects.toThrow(RangeError);
+  });
+});
+
+describe(`AstronomicalModel selection`, () => {
+  it(`uses the configured model for getApparentPlace's default matrix`, async () => {
+    const base = AstronomicalModelFactory.iau2006a();
+    const identityModel: AstronomicalModel = {
+      ...base,
+      getPrecessionNutation: () => identityMatrix,
+    };
+    const julianDate = new JulianDate(2448976, 0.5);
+    const configured = new Astronomy(ephem, identityModel);
+    const actual = await configured.getApparentPlace(Ephem.Venus, julianDate);
+    const expected = await new Astronomy(ephem).getApparentPlace(
+      Ephem.Venus,
+      julianDate,
+      undefined,
+      identityMatrix
+    );
+    expect(actual.position).toEqual(expected.position);
+    expect(actual.velocity).toEqual(expected.velocity);
   });
 });

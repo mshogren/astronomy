@@ -44,7 +44,7 @@ The solar system bodies to consider for the purposes of gravitational deflection
 
 `number`[][]
 
-The precession-nutation matrix to rotate position and velocity by; defaults to the IAU 2006/2000A matrix (`jauPnm06a`) at `julianDate`.
+The precession-nutation matrix to rotate position and velocity by; defaults to the configured model's matrix at `julianDate` (IAU 2006/2000A by default).
 
 #### Returns
 
