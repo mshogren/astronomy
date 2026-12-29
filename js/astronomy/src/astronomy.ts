@@ -34,21 +34,6 @@ export type { ApparentPlaceProvider };
  * This class implements miscellaneous methods to calculate planetary and solar system phenomena.
  */
 export class Astronomy implements ApparentPlaceProvider {
-  /**
-   * Seconds per day.
-   */
-  dayseconds: number;
-
-  /**
-   * Degrees to radians.
-   */
-  degToRad: number;
-
-  /**
-   * Julian Date at the Unix epoch (1970-01-01T00:00:00Z).
-   */
-  unixEpochJulianDate: number;
-
   private clight: number;
 
   private corrections: ApparentCorrections;
@@ -64,11 +49,10 @@ export class Astronomy implements ApparentPlaceProvider {
    * @param ephem - The implementation of JPL Development Ephemerides to use.
    */
   constructor(ephem: Ephemerides) {
-    this.dayseconds = TSOFA.DAYSEC_$LI$();
-    this.degToRad = TSOFA.DD2R_$LI$();
+    TSOFA.DAYSEC_$LI$();
+    TSOFA.DD2R_$LI$();
     TSOFA.D2PI_$LI$();
     TSOFA.TTMTAI_$LI$();
-    this.unixEpochJulianDate = dates.unixEpochJulianDate;
     this.clight = ephem.clight / 1000;
     this.corrections = new ApparentCorrections(this.clight, ephem.au);
     this.ephem = ephem;
