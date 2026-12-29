@@ -2,24 +2,45 @@ import { TSOFA } from '@tsastro/tsofa';
 import { JulianDate } from '@tsastronomy/ephemerides';
 
 /**
- *
+ * The precession-nutation, obliquity and sidereal-time models used by the
+ * astronomical calculations. Use {@link AstronomicalModelFactory} to obtain
+ * an implementation.
  */
 export interface AstronomicalModel {
   /**
-   *
+   * Calculate the true obliquity of the ecliptic for a Terrestrial Time (TT/TDB)
+   * date: the mean obliquity plus the nutation in obliquity.
+   * @param julianDate - The TT/TDB Julian date to calculate the obliquity for.
+   * @returns The true obliquity of the ecliptic in radians.
    */
   getObliquity(julianDate: JulianDate): number;
   /**
-   *
+   * Form the precession-nutation matrix that rotates vectors from the GCRS to the
+   * true equator and equinox of date.
+   * @param julianDate - The TT/TDB Julian date to calculate the matrix for.
+   * @returns The 3x3 precession-nutation matrix.
    */
   getPrecessionNutation(julianDate: JulianDate): number[][];
   /**
-   *
+   * Calculate Greenwich apparent sidereal time.
+   * @param julianDateUT - The UT/UTC Julian date used for Earth's rotation.
+   * @param julianDateTT - The TT/TDB Julian date used for precession and nutation.
+   * @returns Greenwich apparent sidereal time in radians.
    */
-  getSiderealTime(julianDateUT: JulianDate, JulianDateTT: JulianDate): number;
+  getSiderealTime(julianDateUT: JulianDate, julianDateTT: JulianDate): number;
 }
 
+/**
+ * Creates {@link AstronomicalModel} implementations for the supported IAU
+ * precession-nutation, obliquity and sidereal-time models.
+ */
 export class AstronomicalModelFactory {
+  /**
+   * Create the IAU 1982-compatible model: IAU 1976 precession and IAU 1980
+   * nutation (`jauPnm80`, `jauNut80`), IAU 1980 mean obliquity (`jauObl80`)
+   * and GMST82 sidereal time (`jauGmst82`).
+   * @returns A model using the IAU 1976/1980 precession-nutation and GMST82.
+   */
   static iau1982(): AstronomicalModel {
     return {
       getObliquity: (julianDate) =>
@@ -31,6 +52,11 @@ export class AstronomicalModelFactory {
         TSOFA.jauGmst82(julianDateUT.jd, julianDateUT.offset),
     };
   }
+  /**
+   * Create the IAU 2000A model: `jauPnm00a` precession-nutation, `jauNut00a`
+   * nutation on IAU 1980 mean obliquity, and `jauGst00a` sidereal time.
+   * @returns A model using the IAU 2000A precession-nutation model.
+   */
   static iau2000a(): AstronomicalModel {
     return {
       getObliquity: (julianDate) =>
@@ -47,6 +73,11 @@ export class AstronomicalModelFactory {
         ),
     };
   }
+  /**
+   * Create the IAU 2000B model: `jauPnm00b` precession-nutation, `jauNut00b`
+   * nutation on IAU 1980 mean obliquity, and `jauGst00b` sidereal time.
+   * @returns A model using the IAU 2000B precession-nutation model.
+   */
   static iau2000b(): AstronomicalModel {
     return {
       getObliquity: (julianDate) =>
@@ -58,6 +89,12 @@ export class AstronomicalModelFactory {
         TSOFA.jauGst00b(julianDateUT.jd, julianDateUT.offset),
     };
   }
+  /**
+   * Create the IAU 2006/2000A model (the default): `jauPnm06a`
+   * precession-nutation, `jauObl06` with `jauNut06a` nutation, and
+   * `jauGst06a` sidereal time.
+   * @returns A model using the IAU 2006/2000A precession-nutation model.
+   */
   static iau2006a(): AstronomicalModel {
     return {
       getObliquity: (julianDate) =>

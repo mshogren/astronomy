@@ -53,7 +53,7 @@ export class RiseTransitSetSolver {
    * Initializes a new instance of the RiseTransitSetSolver class.
    * @param provider - Source of apparent places for the local apparent positions.
    * @param earthRadius - The Earth's radius in kilometres.
-   * @param model
+   * @param model - The precession-nutation and sidereal-time model to use; defaults to the IAU 2006/2000A model.
    */
   constructor(
     provider: ApparentPlaceProvider,

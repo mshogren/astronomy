@@ -19,7 +19,7 @@ export class MoonPhaseSolver {
   /**
    * Initializes a new instance of the MoonPhaseSolver class.
    * @param provider - Source of apparent places for the Sun and target body.
-   * @param model
+   * @param model - The precession-nutation and obliquity model to use; defaults to the IAU 2006/2000A model.
    */
   constructor(provider: ApparentPlaceProvider, model?: AstronomicalModel) {
     this.provider = provider;
