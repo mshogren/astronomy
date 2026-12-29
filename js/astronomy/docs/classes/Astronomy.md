@@ -76,9 +76,9 @@ A Julian date in Terrestrial Time (TT/TDB) to calculate the position for.
 
 ##### deflectingBodies?
 
-`Ephem`[] = `...`
+`Ephem`[]
 
-The solar system bodies to consider for the purposes of gravitational deflection. Defaults to Sun, Jupiter, Saturn.
+The solar system bodies to consider for the purposes of gravitational deflection; defaults to the configured model's bodies (Sun, Jupiter, Saturn for the standard models).
 
 ##### precessionNutationMatrix?
 
