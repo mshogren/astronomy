@@ -9,7 +9,14 @@ export interface ApparentPlaceProvider {
    * Get the apparent place of a body at a Julian date.
    * @param body - The target body.
    * @param julianDate - The Julian date to calculate the place for.
+   * @param deflectingBodies - The solar system bodies to consider for the purposes of gravitational deflection.  Defaults to Sun, Jupiter, Saturn.
+   * @param precessionNutationMatrix - The precession-nutation matrix to rotate position and velocity by; defaults to the IAU 2006/2000A matrix (`jauPnm06a`) at `julianDate`.
    * @returns A promise that resolves to the apparent place.
    */
-  getApparentPlace(body: Ephem, julianDate: JulianDate): Promise<Place>;
+  getApparentPlace(
+    body: Ephem,
+    julianDate: JulianDate,
+    deflectingBodies: Ephem[],
+    precessionNutationMatrix: number[][]
+  ): Promise<Place>;
 }

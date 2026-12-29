@@ -14,9 +14,9 @@ Provides apparent places for the solver; implemented by Astronomy.
 
 ### getApparentPlace()
 
-> **getApparentPlace**(`body`, `julianDate`): `Promise`\<[`Place`](../classes/Place.md)\>
+> **getApparentPlace**(`body`, `julianDate`, `deflectingBodies`, `precessionNutationMatrix`): `Promise`\<[`Place`](../classes/Place.md)\>
 
-Defined in: [ApparentPlaceProvider.ts:14](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/ApparentPlaceProvider.ts#L14)
+Defined in: [ApparentPlaceProvider.ts:16](https://github.com/mshogren/astronomy/blob/main/js/astronomy/src/ApparentPlaceProvider.ts#L16)
 
 Get the apparent place of a body at a Julian date.
 
@@ -33,6 +33,18 @@ The target body.
 `JulianDate`
 
 The Julian date to calculate the place for.
+
+##### deflectingBodies
+
+`Ephem`[]
+
+The solar system bodies to consider for the purposes of gravitational deflection. Defaults to Sun, Jupiter, Saturn.
+
+##### precessionNutationMatrix
+
+`number`[][]
+
+The precession-nutation matrix to rotate position and velocity by; defaults to the IAU 2006/2000A matrix (`jauPnm06a`) at `julianDate`.
 
 #### Returns
 

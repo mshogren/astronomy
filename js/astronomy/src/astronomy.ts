@@ -26,6 +26,7 @@ import { Place } from './Place';
 import { RiseTransitSet, RiseTransitSetSolver } from './RiseTransitSet';
 import { ApparentPlaceProvider } from './ApparentPlaceProvider';
 import * as dates from './dates';
+import { AstronomicalModel } from './AstronomicalModels';
 
 export { EquatorialCoordinates, Place, RiseTransitSet };
 export type { ApparentPlaceProvider };
@@ -47,8 +48,9 @@ export class Astronomy implements ApparentPlaceProvider {
   /**
    * Initializes a new instance of the Astronomy class.
    * @param ephem - The implementation of JPL Development Ephemerides to use.
+   * @param model
    */
-  constructor(ephem: Ephemerides) {
+  constructor(ephem: Ephemerides, model?: AstronomicalModel) {
     TSOFA.DAYSEC_$LI$();
     TSOFA.DD2R_$LI$();
     TSOFA.D2PI_$LI$();
@@ -57,10 +59,11 @@ export class Astronomy implements ApparentPlaceProvider {
     this.clight = ephem.clight / 1000;
     this.corrections = new ApparentCorrections(this.clight, ephem.au);
     this.ephem = ephem;
-    this.moonPhaseSolver = new MoonPhaseSolver(this);
+    this.moonPhaseSolver = new MoonPhaseSolver(this, model);
     this.riseTransitSetSolver = new RiseTransitSetSolver(
       this,
-      ephem.earthRadius
+      ephem.earthRadius,
+      model
     );
   }
 
