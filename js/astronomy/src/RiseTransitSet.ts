@@ -98,20 +98,20 @@ export class RiseTransitSetSolver {
 
     // Apparent right ascension and declination, in the true equator and equinox of date,
     // at the previous, current and next day (Meeus's interpolation data).
-    const previous = (
-      await this.apparentEquatorial(
+    const [previousPlace, currentPlace, nextPlace] = await Promise.all([
+      this.apparentEquatorial(
         body,
         new JulianDate(julianDate.jd, julianDate.offset - 1)
-      )
-    ).coordinates;
-    const currentPlace = await this.apparentEquatorial(body, julianDate);
-    const current = currentPlace.coordinates;
-    const next = (
-      await this.apparentEquatorial(
+      ),
+      this.apparentEquatorial(body, julianDate),
+      this.apparentEquatorial(
         body,
         new JulianDate(julianDate.jd, julianDate.offset + 1)
-      )
-    ).coordinates;
+      ),
+    ]);
+    const previous = previousPlace.coordinates;
+    const current = currentPlace.coordinates;
+    const next = nextPlace.coordinates;
     const h0 =
       (standardAltitude ??
         this.defaultStandardAltitude(body, currentPlace.distance)) * TSOFA.DD2R;

@@ -81,9 +81,11 @@ export class MoonPhaseSolver {
             new JulianDate(result.jd, result.offset + offset)
           )) - target
         );
-      const x1 = await difference(-tolerance);
+      const [x1, x3] = await Promise.all([
+        difference(-tolerance),
+        difference(tolerance),
+      ]);
       const x2 = d;
-      const x3 = await difference(tolerance);
 
       // Newton's method on the quadratic through (-1, x1), (0, x2), (1, x3).
       let n = 0;
@@ -111,8 +113,10 @@ export class MoonPhaseSolver {
     body: Ephem,
     julianDate: JulianDate
   ): Promise<number> {
-    const sunPlace = await this.getApparentPlace(Ephem.Sun, julianDate);
-    const bodyPlace = await this.getApparentPlace(body, julianDate);
+    const [sunPlace, bodyPlace] = await Promise.all([
+      this.getApparentPlace(Ephem.Sun, julianDate),
+      this.getApparentPlace(body, julianDate),
+    ]);
     const sunDistance = TSOFA.jauPm(sunPlace.position);
     const bodyDistance = TSOFA.jauPm(bodyPlace.position);
     const cosElongation = Math.min(
@@ -152,8 +156,10 @@ export class MoonPhaseSolver {
     body: Ephem,
     julianDate: JulianDate
   ): Promise<number> {
-    const sunPlace = await this.getApparentPlace(Ephem.Sun, julianDate);
-    const bodyPlace = await this.getApparentPlace(body, julianDate);
+    const [sunPlace, bodyPlace] = await Promise.all([
+      this.getApparentPlace(Ephem.Sun, julianDate),
+      this.getApparentPlace(body, julianDate),
+    ]);
     const obliquity = this.model.getObliquity(julianDate);
     return (
       this.eclipticLongitude(bodyPlace.position, obliquity) -
