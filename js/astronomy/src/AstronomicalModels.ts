@@ -38,8 +38,9 @@ export class AstronomicalModelFactory {
   /**
    * Create the IAU 1980-compatible model: IAU 1976 precession and IAU 1980
    * nutation (`jauPnm80`, `jauNut80`), IAU 1980 mean obliquity (`jauObl80`)
-   * and GMST82 sidereal time (`jauGmst82`).
-   * @returns A model using the IAU 1976/1980 precession-nutation and GMST82.
+   * and apparent sidereal time from GMST82 plus the equation of the equinoxes
+   * (`jauGst94`).
+   * @returns A model using the IAU 1976/1980 precession-nutation and GAST94.
    */
   static iau1980(): AstronomicalModel {
     return {
@@ -54,7 +55,8 @@ export class AstronomicalModelFactory {
   }
   /**
    * Create the IAU 2000A model: `jauPnm00a` precession-nutation, `jauNut00a`
-   * nutation on IAU 1980 mean obliquity, and `jauGst00a` sidereal time.
+   * nutation and obliquity (`jauObl80` with the `jauPr00` precession correction
+   * plus the `jauNut00a` obliquity nutation), and `jauGst00a` sidereal time.
    * @returns A model using the IAU 2000A precession-nutation model.
    */
   static iau2000a(): AstronomicalModel {
@@ -76,7 +78,8 @@ export class AstronomicalModelFactory {
   }
   /**
    * Create the IAU 2000B model: `jauPnm00b` precession-nutation, `jauNut00b`
-   * nutation on IAU 1980 mean obliquity, and `jauGst00b` sidereal time.
+   * nutation and obliquity (`jauObl80` with the `jauPr00` precession correction
+   * plus the `jauNut00b` obliquity nutation), and `jauGst00b` sidereal time.
    * @returns A model using the IAU 2000B precession-nutation model.
    */
   static iau2000b(): AstronomicalModel {
