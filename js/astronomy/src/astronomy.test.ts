@@ -6,6 +6,11 @@ import { EquatorialCoordinates } from './EquatorialCoordinates';
 import { Place } from './Place';
 import './equatorialCoordinatesMatcher';
 import './placeMatchers';
+import {
+  dateToJulianDate,
+  unixEpochJulianDate,
+  utcJulianDateToTt,
+} from './dates';
 
 const ephem = new Ephemerides('test', '../../content/');
 const identityMatrix = [
@@ -174,21 +179,18 @@ describe(`convertToEquatorialCoordinates`, () => {
   it(`converts the apparent place to true-of-date RA/Dec (Horizons)`, async () => {
     const place = await systemUnderTest.getApparentPlace(
       Ephem.Venus,
-      systemUnderTest.utcJulianDateToTt(new JulianDate(2448976, 0.5))
+      utcJulianDateToTt(new JulianDate(2448976, 0.5))
     );
-    const actual = systemUnderTest.convertToEquatorialCoordinates(
-      place.position
-    );
-    const arcsecToRad = systemUnderTest.degToRad / 3600;
-    const expectedRa =
-      316.173514509 * systemUnderTest.degToRad + 53 * 1e-3 * arcsecToRad;
-    const expectedDec = -18.887764592 * systemUnderTest.degToRad;
+    const actual = EquatorialCoordinates.fromPosition(place.position);
+    const arcsecToRad = TSOFA.DD2R / 3600;
+    const expectedRa = 316.173514509 * TSOFA.DD2R + 53 * 1e-3 * arcsecToRad;
+    const expectedDec = -18.887764592 * TSOFA.DD2R;
     expect(actual).toBeCloseToEquatorialCoordinates(
       new EquatorialCoordinates(expectedRa, expectedDec),
       5e-9
     );
     expect(actual.ra).toBeGreaterThanOrEqual(0);
-    expect(actual.ra).toBeLessThan(2 * Math.PI);
+    expect(actual.ra).toBeLessThan(TSOFA.D2PI);
   });
 
   // SuperNOVAS (using python3 scripts/supernovas_equatorial_positions.py de441.bsp Venus 2448976.5) returns
@@ -198,17 +200,15 @@ describe(`convertToEquatorialCoordinates`, () => {
       Ephem.Venus,
       new JulianDate(2448976, 0.5)
     );
-    const actual = systemUnderTest.convertToEquatorialCoordinates(
-      place.position
-    );
-    const expectedRa = 316.17273894 * systemUnderTest.degToRad;
-    const expectedDec = -18.888011707 * systemUnderTest.degToRad;
+    const actual = EquatorialCoordinates.fromPosition(place.position);
+    const expectedRa = 316.17273894 * TSOFA.DD2R;
+    const expectedDec = -18.888011707 * TSOFA.DD2R;
     expect(actual).toBeCloseToEquatorialCoordinates(
       new EquatorialCoordinates(expectedRa, expectedDec),
       5e-9
     );
     expect(actual.ra).toBeGreaterThanOrEqual(0);
-    expect(actual.ra).toBeLessThan(2 * Math.PI);
+    expect(actual.ra).toBeLessThan(TSOFA.D2PI);
   });
 
   // NASA/JPL Horizons API observer table for Venus (299), geocentric (500@399),
@@ -224,19 +224,17 @@ describe(`convertToEquatorialCoordinates`, () => {
   it(`converts the astrometric place to ICRF/J2000 RA/Dec (Horizons)`, async () => {
     const place = await systemUnderTest.getAstrometricPlace(
       Ephem.Venus,
-      systemUnderTest.utcJulianDateToTt(new JulianDate(2448976, 0.5))
+      utcJulianDateToTt(new JulianDate(2448976, 0.5))
     );
-    const actual = systemUnderTest.convertToEquatorialCoordinates(
-      place.position
-    );
-    const expectedRa = 316.272432628 * systemUnderTest.degToRad;
-    const expectedDec = -18.859875235 * systemUnderTest.degToRad;
+    const actual = EquatorialCoordinates.fromPosition(place.position);
+    const expectedRa = 316.272432628 * TSOFA.DD2R;
+    const expectedDec = -18.859875235 * TSOFA.DD2R;
     expect(actual).toBeCloseToEquatorialCoordinates(
       new EquatorialCoordinates(expectedRa, expectedDec),
       5e-9
     );
     expect(actual.ra).toBeGreaterThanOrEqual(0);
-    expect(actual.ra).toBeLessThan(2 * Math.PI);
+    expect(actual.ra).toBeLessThan(TSOFA.D2PI);
   });
 
   // SuperNOVAS (using python3 scripts/supernovas_equatorial_positions.py de441.bsp Venus 2448976.5) returns
@@ -246,17 +244,15 @@ describe(`convertToEquatorialCoordinates`, () => {
       Ephem.Venus,
       new JulianDate(2448976, 0.5)
     );
-    const actual = systemUnderTest.convertToEquatorialCoordinates(
-      place.position
-    );
-    const expectedRa = 316.271642647 * systemUnderTest.degToRad;
-    const expectedDec = -18.860122629 * systemUnderTest.degToRad;
+    const actual = EquatorialCoordinates.fromPosition(place.position);
+    const expectedRa = 316.271642647 * TSOFA.DD2R;
+    const expectedDec = -18.860122629 * TSOFA.DD2R;
     expect(actual).toBeCloseToEquatorialCoordinates(
       new EquatorialCoordinates(expectedRa, expectedDec),
       5e-9
     );
     expect(actual.ra).toBeGreaterThanOrEqual(0);
-    expect(actual.ra).toBeLessThan(2 * Math.PI);
+    expect(actual.ra).toBeLessThan(TSOFA.D2PI);
   });
 });
 
@@ -392,9 +388,7 @@ describe(`getRiseTransitSet (JulianDate)`, () => {
 describe(`getRiseTransitSet (Date)`, () => {
   const systemUnderTest = new Astronomy(ephem);
   const dateToMs = (jd: number): number =>
-    (jd - systemUnderTest.unixEpochJulianDate) *
-    systemUnderTest.dayseconds *
-    1000;
+    (jd - unixEpochJulianDate) * TSOFA.DAYSEC * 1000;
 
   it(`matches Meeus's worked example for Venus at Boston`, async () => {
     const start = new Date(dateToMs(2447240.5));
@@ -484,9 +478,7 @@ describe(`getRiseTransitSet (Date)`, () => {
     const toMs = (jd: JulianDate | null): number =>
       jd === null
         ? NaN
-        : (jd.jd + jd.offset - systemUnderTest.unixEpochJulianDate) *
-          systemUnderTest.dayseconds *
-          1000;
+        : (jd.jd + jd.offset - unixEpochJulianDate) * TSOFA.DAYSEC * 1000;
     expect(
       Math.abs(fromDate.rise!.getTime() - toMs(fromJulianDate.rise))
     ).toBeLessThan(1);
@@ -540,13 +532,11 @@ describe(`getRiseTransitSet (Date)`, () => {
 describe(`getApproximateDateOfNextMoonPhase`, () => {
   const systemUnderTest = new Astronomy(ephem);
   const ttStart = (date: Date): JulianDate => {
-    const utc = systemUnderTest.dateToJulianDate(date);
-    return systemUnderTest.utcJulianDateToTt(utc);
+    const utc = dateToJulianDate(date);
+    return utcJulianDateToTt(utc);
   };
   const ttToUtcMs = (jd: number, iy: number, im: number, id: number): number =>
-    (jd - systemUnderTest.unixEpochJulianDate) *
-      systemUnderTest.dayseconds *
-      1000 -
+    (jd - unixEpochJulianDate) * TSOFA.DAYSEC * 1000 -
     (TSOFA.jauDat(iy, im, id, 0) + TSOFA.TTMTAI_$LI$()) * 1000;
 
   // Meeus, Astronomical Algorithms, chapter 49, example 49.a: New Moon of 1977 February 18
@@ -625,8 +615,8 @@ describe(`getApproximateDateOfNextMoonPhase`, () => {
 describe(`getDateOfPhase`, () => {
   const systemUnderTest = new Astronomy(ephem);
   const ttStart = (date: Date): JulianDate => {
-    const utc = systemUnderTest.dateToJulianDate(date);
-    return systemUnderTest.utcJulianDateToTt(utc);
+    const utc = dateToJulianDate(date);
+    return utcJulianDateToTt(utc);
   };
 
   // Meeus, Astronomical Algorithms, chapter 49, example 49.a: New Moon of 1977 February 18
@@ -656,9 +646,7 @@ describe(`getDateOfPhase`, () => {
     );
     expect(actualDate).toBeInstanceOf(Date);
     const expectedUtcMs =
-      (actual.jd + actual.offset - systemUnderTest.unixEpochJulianDate) *
-        systemUnderTest.dayseconds *
-        1000 -
+      (actual.jd + actual.offset - unixEpochJulianDate) * TSOFA.DAYSEC * 1000 -
       (TSOFA.jauDat(1977, 2, 18, 0) + TSOFA.TTMTAI_$LI$()) * 1000;
     expect(Math.abs(actualDate.getTime() - expectedUtcMs)).toBeLessThan(2000);
   });
@@ -722,7 +710,7 @@ describe(`getIlluminatedFraction`, () => {
   it(`matches Horizons for Venus on December 20, 1992`, async () => {
     const actual = await systemUnderTest.getIlluminatedFraction(
       Ephem.Venus,
-      systemUnderTest.utcJulianDateToTt(new JulianDate(2448976, 0.5))
+      utcJulianDateToTt(new JulianDate(2448976, 0.5))
     );
     expect(Math.abs(actual * 100 - 64.66139)).toBeLessThan(0.01);
 
@@ -736,7 +724,7 @@ describe(`getIlluminatedFraction`, () => {
   it(`is one for the Sun`, async () => {
     const actual = await systemUnderTest.getIlluminatedFraction(
       Ephem.Sun,
-      systemUnderTest.utcJulianDateToTt(new JulianDate(2448976, 0.5))
+      utcJulianDateToTt(new JulianDate(2448976, 0.5))
     );
     expect(actual).toBeCloseTo(1, 12);
 

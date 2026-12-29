@@ -1,6 +1,6 @@
 import { Ephem, JulianDate } from '@tsastronomy/ephemerides';
 import { TSOFA } from '@tsastro/tsofa';
-import { ApparentPlaceProvider } from './riseTransitSetSolver';
+import { ApparentPlaceProvider } from './ApparentPlaceProvider';
 
 /**
  * Computes Moon phases and illuminated fractions in Terrestrial Time (TT/TDB),
@@ -53,7 +53,7 @@ export class MoonPhaseSolver {
     phase: number,
     julianDate: JulianDate
   ): Promise<JulianDate> {
-    const target = (phase * Math.PI) / 2;
+    const target = (phase * TSOFA.DPI) / 2;
     let result = julianDate;
     for (let iteration = 0; iteration < 50; iteration += 1) {
       const d = TSOFA.jauAnpm(

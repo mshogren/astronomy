@@ -18,17 +18,12 @@ export class ApparentCorrections {
   /**
    * Initializes a new instance of the ApparentCorrections class.
    * @param clight - Speed of light in km/s.
-   * @param deflectionFactor - Factor for the gravitational deflection formula.
-   * @param minDeflectDistance - Minimum separation in km below which deflection is skipped.
+   * @param au - The length of an astronomical unit in kilometers.
    */
-  constructor(
-    clight: number,
-    deflectionFactor: number,
-    minDeflectDistance: number
-  ) {
+  constructor(clight: number, au: number) {
     this.clight = clight;
-    this.deflectionFactor = deflectionFactor;
-    this.minDeflectDistance = minDeflectDistance;
+    this.deflectionFactor = (2.0 * au ** 3) / (TSOFA.DAYSEC ** 2 * clight ** 2);
+    this.minDeflectDistance = au * 1e-6;
   }
 
   /**

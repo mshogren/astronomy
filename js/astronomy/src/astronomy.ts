@@ -20,35 +20,25 @@
 import { Ephemerides, Ephem, JulianDate } from '@tsastronomy/ephemerides';
 import { TSOFA } from '@tsastro/tsofa';
 import { ApparentCorrections } from './apparentCorrections';
-import { positionToEquatorialCoordinates } from './coordinates';
 import { EquatorialCoordinates } from './EquatorialCoordinates';
 import { MoonPhaseSolver } from './moonPhaseSolver';
 import { Place } from './Place';
-import { RiseTransitSet } from './RiseTransitSet';
-import { RiseTransitSetSolver } from './riseTransitSetSolver';
+import { RiseTransitSet, RiseTransitSetSolver } from './RiseTransitSet';
+import { ApparentPlaceProvider } from './ApparentPlaceProvider';
+import {
+  dateToJulianDate,
+  dateToTtJulianDate,
+  julianDateToDate,
+  ttJulianDateToDate,
+} from './dates';
 
 export { EquatorialCoordinates, Place, RiseTransitSet };
 
 /**
  * This class implements miscellaneous methods to calculate planetary and solar system phenomena.
  */
-export class Astronomy {
-  /**
-   * Seconds per day.
-   */
-  dayseconds: number;
-
-  /**
-   * Degrees to radians.
-   */
-  degToRad: number;
-
-  /**
-   * Julian Date at the Unix epoch (1970-01-01T00:00:00Z).
-   */
-  unixEpochJulianDate: number;
-
-  private clightkmday: number;
+export class Astronomy implements ApparentPlaceProvider {
+  private clight: number;
 
   private corrections: ApparentCorrections;
 
@@ -58,61 +48,23 @@ export class Astronomy {
 
   private riseTransitSetSolver: RiseTransitSetSolver;
 
-  private twoPi: number;
-
   /**
    * Initializes a new instance of the Ephemerides class.
    * @param ephem - The implementation of JPL Development Ephemerides to use.
    */
   constructor(ephem: Ephemerides) {
-    this.degToRad = TSOFA.DD2R_$LI$();
-    this.dayseconds = TSOFA.DAYSEC_$LI$();
-    const clight = ephem.clight / 1000;
-    this.clightkmday = this.dayseconds * clight;
-    this.corrections = new ApparentCorrections(
-      clight,
-      (2.0 * ephem.au ** 3) / (this.dayseconds ** 2 * clight ** 2),
-      ephem.au * 1e-6
-    );
+    TSOFA.DAYSEC_$LI$();
+    TSOFA.DD2R_$LI$();
+    TSOFA.D2PI_$LI$();
+    TSOFA.TTMTAI_$LI$();
+    this.clight = ephem.clight / 1000;
+    this.corrections = new ApparentCorrections(this.clight, ephem.au);
     this.ephem = ephem;
     this.moonPhaseSolver = new MoonPhaseSolver(this);
-    this.twoPi = TSOFA.D2PI_$LI$();
-    this.unixEpochJulianDate = 2440587.5;
-    this.riseTransitSetSolver = new RiseTransitSetSolver(this, {
-      dayseconds: this.dayseconds,
-      defaultMaxIterations: 10,
-      degToRad: this.degToRad,
-      getEarthRadius: () => this.ephem.earthRadius,
-      riseTransitSetTolerance: 1e-5,
-      twoPi: this.twoPi,
-    });
-  }
-
-  /**
-   * Convert an equatorial position vector to right ascension and declination. No precession or
-   * nutation is applied here; the frame of the result is the frame of the supplied vector
-   * (for example, the true equator and equinox of date from {@link getApparentPlace}, or the
-   * ICRF/J2000 axes from {@link getAstrometricPlace}).
-   * @param position - The three-component position vector to convert.
-   * @returns The right ascension (normalized to [0, 2π)) and declination, in radians.
-   */
-  convertToEquatorialCoordinates(position: number[]): EquatorialCoordinates {
-    return positionToEquatorialCoordinates(position);
-  }
-
-  /**
-   * Calculates the UTC Julian Date from a given `Date` object. A `Date` is an absolute
-   * UTC instant; this conversion applies no TT or ΔT adjustment. Use
-   * {@link utcJulianDateToTt} before passing the result to a method that takes TT/TDB
-   * Julian dates.
-   * @param date - The UTC date to convert.
-   * @returns A `JulianDate` in UTC.
-   */
-  dateToJulianDate(date: Date): JulianDate {
-    const jd =
-      date.getTime() / (this.dayseconds * 1000) + this.unixEpochJulianDate;
-    const integer = Math.floor(jd);
-    return new JulianDate(integer, jd - integer);
+    this.riseTransitSetSolver = new RiseTransitSetSolver(
+      this,
+      ephem.earthRadius
+    );
   }
 
   /**
@@ -211,9 +163,9 @@ export class Astronomy {
     phase: number
   ): JulianDate | Date {
     const isDate = date instanceof Date;
-    const start = isDate ? this.dateToTtJulianDate(date) : date;
+    const start = isDate ? dateToTtJulianDate(date) : date;
     const result = this.moonPhaseSolver.approximateNextMoonPhase(start, phase);
-    return isDate ? this.ttJulianDateToDate(result) : result;
+    return isDate ? ttJulianDateToDate(result) : result;
   }
 
   /**
@@ -237,7 +189,7 @@ export class Astronomy {
 
     const geocentric = TSOFA.jauPmp(target.position, earth.position);
 
-    const lt = TSOFA.jauPm(geocentric) / this.clightkmday;
+    const lt = TSOFA.jauPm(geocentric) / (this.clight * TSOFA.DAYSEC);
 
     const newDate = new JulianDate(originalDate.jd, originalDate.offset - lt);
 
@@ -294,13 +246,13 @@ export class Astronomy {
     time: JulianDate | Date
   ): Promise<JulianDate | Date> {
     const isDate = time instanceof Date;
-    const estimate = isDate ? this.dateToTtJulianDate(time) : time;
+    const estimate = isDate ? dateToTtJulianDate(time) : time;
     const result = await this.moonPhaseSolver.dateOfPhase(
       body,
       phase,
       estimate
     );
-    return isDate ? this.ttJulianDateToDate(result) : result;
+    return isDate ? ttJulianDateToDate(result) : result;
   }
 
   /**
@@ -313,9 +265,7 @@ export class Astronomy {
   async getEphemeris(body: Ephem, julianDate: JulianDate): Promise<Place> {
     const place = await this.ephem.getEphemeris(body, julianDate);
     return new Place(
-      place
-        .slice(0, 3)
-        .concat(TSOFA.jauSxp(1 / this.dayseconds, place.slice(3)))
+      place.slice(0, 3).concat(TSOFA.jauSxp(1 / TSOFA.DAYSEC, place.slice(3)))
     );
   }
 
@@ -362,8 +312,7 @@ export class Astronomy {
     body: Ephem,
     time: JulianDate | Date
   ): Promise<number> {
-    const julianDate =
-      time instanceof Date ? this.dateToTtJulianDate(time) : time;
+    const julianDate = time instanceof Date ? dateToTtJulianDate(time) : time;
     return this.moonPhaseSolver.illuminatedFraction(body, julianDate);
   }
 
@@ -480,16 +429,16 @@ export class Astronomy {
       }
       const result = await this.riseTransitSetSolver.compute(
         body,
-        this.dateToJulianDate(time),
+        dateToJulianDate(time),
         latitude,
         longitude,
         standardAltitude,
         maxIterations
       );
       return new RiseTransitSet<Date>(
-        result.rise === null ? null : this.julianDateToDate(result.rise),
-        this.julianDateToDate(result.transit),
-        result.set === null ? null : this.julianDateToDate(result.set)
+        result.rise === null ? null : julianDateToDate(result.rise),
+        julianDateToDate(result.transit),
+        result.set === null ? null : julianDateToDate(result.set)
       );
     }
     return this.riseTransitSetSolver.compute(
@@ -500,47 +449,5 @@ export class Astronomy {
       standardAltitude,
       maxIterations
     );
-  }
-
-  /**
-   * Calculates the UTC `Date` from a given `JulianDate` in UTC. This conversion applies no
-   * TT or ΔT adjustment; use it for UTC Julian dates (such as rise/transit/set results).
-   * @param julianDate - The UTC `JulianDate` to convert.
-   * @returns A UTC `Date`.
-   */
-  julianDateToDate(julianDate: JulianDate): Date {
-    return new Date(
-      (julianDate.jd - this.unixEpochJulianDate + julianDate.offset) *
-        this.dayseconds *
-        1000
-    );
-  }
-
-  /**
-   * Convert a UTC Julian Date to Terrestrial Time (within a few ms of TDB), for methods
-   * that take TT/TDB Julian dates such as {@link getApparentPlace}. The Date overloads of
-   * those methods perform the UTC/TT conversion themselves.
-   * @param julianDate - The UTC JulianDate to convert.
-   * @returns The Julian Date in Terrestrial Time.
-   */
-  utcJulianDateToTt(julianDate: JulianDate): JulianDate {
-    const tai = TSOFA.jauUtctai(julianDate.jd, julianDate.offset);
-    return new JulianDate(
-      tai.djm0,
-      tai.djm1 + TSOFA.TTMTAI_$LI$() / this.dayseconds
-    );
-  }
-
-  private dateToTtJulianDate(date: Date): JulianDate {
-    if (Number.isNaN(date.getTime())) {
-      throw new RangeError('Invalid date');
-    }
-    return this.utcJulianDateToTt(this.dateToJulianDate(date));
-  }
-
-  private ttJulianDateToDate(julianDate: JulianDate): Date {
-    const tai = TSOFA.jauTttai(julianDate.jd, julianDate.offset);
-    const utc = TSOFA.jauTaiutc(tai.djm0, tai.djm1);
-    return this.julianDateToDate(new JulianDate(utc.djm0, utc.djm1));
   }
 }
