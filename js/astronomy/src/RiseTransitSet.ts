@@ -224,7 +224,7 @@ export class RiseTransitSetSolver {
     const place = await this.provider.getApparentPlace(
       body,
       julianDate,
-      [],
+      this.model.getDeflectingBodies(),
       this.model.getPrecessionNutation(julianDate)
     );
     return {

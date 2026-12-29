@@ -100,13 +100,14 @@ export class Astronomy implements ApparentPlaceProvider {
     deflectingBodies: Ephem[] = [Ephem.Sun, Ephem.Jupiter, Ephem.Saturn],
     precessionNutationMatrix?: number[][]
   ): Promise<Place> {
+    const bodies = deflectingBodies ?? this.model.getDeflectingBodies();
     const matrix =
       precessionNutationMatrix ?? this.model.getPrecessionNutation(julianDate);
     const earth = await this.getEphemeris(Ephem.Earth, julianDate);
     const target = await this.getAstrometricPlace(body, julianDate);
 
     const deflectors = await Promise.all(
-      deflectingBodies.map(async (deflector) => {
+      bodies.map(async (deflector) => {
         const [place, gm] = await Promise.all([
           this.getEphemeris(deflector, julianDate),
           this.ephem.getGravitationalParameter(deflector),

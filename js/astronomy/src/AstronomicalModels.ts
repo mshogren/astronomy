@@ -1,5 +1,7 @@
 import { TSOFA } from '@tsastro/tsofa';
-import { JulianDate } from '@tsastronomy/ephemerides';
+import { Ephem, JulianDate } from '@tsastronomy/ephemerides';
+
+const defaultDeflectingBodies = [Ephem.Sun, Ephem.Jupiter, Ephem.Saturn];
 
 /**
  * The precession-nutation, obliquity and sidereal-time models used by the
@@ -7,6 +9,11 @@ import { JulianDate } from '@tsastronomy/ephemerides';
  * an implementation.
  */
 export interface AstronomicalModel {
+  /**
+   * Gets the bodies to be used for calculating gravitational deflection.
+   * @returns The array of solar system bodies to consider for the purposes of gravitational deflection.
+   */
+  getDeflectingBodies(): Ephem[];
   /**
    * Calculate the true obliquity of the ecliptic for a Terrestrial Time (TT/TDB)
    * date: the mean obliquity plus the nutation in obliquity.
@@ -40,10 +47,12 @@ export class AstronomicalModelFactory {
    * nutation (`jauPnm80`, `jauNut80`), IAU 1980 mean obliquity (`jauObl80`)
    * and apparent sidereal time from GMST82 plus the equation of the equinoxes
    * (`jauGst94`).
+   * @param deflectingBodies - The solar system bodies to consider for the purposes of gravitational deflection.  Defaults to Sun, Jupiter, Saturn.
    * @returns A model using the IAU 1976/1980 precession-nutation and GAST94.
    */
-  static iau1980(): AstronomicalModel {
+  static iau1980(deflectingBodies?: Ephem[]): AstronomicalModel {
     return {
+      getDeflectingBodies: () => deflectingBodies ?? defaultDeflectingBodies,
       getObliquity: (julianDate) =>
         TSOFA.jauObl80(julianDate.jd, julianDate.offset) +
         TSOFA.jauNut80(julianDate.jd, julianDate.offset).deps,
@@ -57,10 +66,12 @@ export class AstronomicalModelFactory {
    * Create the IAU 2000A model: `jauPnm00a` precession-nutation, `jauNut00a`
    * nutation and obliquity (`jauObl80` with the `jauPr00` precession correction
    * plus the `jauNut00a` obliquity nutation), and `jauGst00a` sidereal time.
+   * @param deflectingBodies - The solar system bodies to consider for the purposes of gravitational deflection.  Defaults to Sun, Jupiter, Saturn.
    * @returns A model using the IAU 2000A precession-nutation model.
    */
-  static iau2000a(): AstronomicalModel {
+  static iau2000a(deflectingBodies?: Ephem[]): AstronomicalModel {
     return {
+      getDeflectingBodies: () => deflectingBodies ?? defaultDeflectingBodies,
       getObliquity: (julianDate) =>
         TSOFA.jauObl80(julianDate.jd, julianDate.offset) +
         TSOFA.jauPr00(julianDate.jd, julianDate.offset).depspr +
@@ -80,10 +91,12 @@ export class AstronomicalModelFactory {
    * Create the IAU 2000B model: `jauPnm00b` precession-nutation, `jauNut00b`
    * nutation and obliquity (`jauObl80` with the `jauPr00` precession correction
    * plus the `jauNut00b` obliquity nutation), and `jauGst00b` sidereal time.
+   * @param deflectingBodies - The solar system bodies to consider for the purposes of gravitational deflection.  Defaults to Sun, Jupiter, Saturn.
    * @returns A model using the IAU 2000B precession-nutation model.
    */
-  static iau2000b(): AstronomicalModel {
+  static iau2000b(deflectingBodies?: Ephem[]): AstronomicalModel {
     return {
+      getDeflectingBodies: () => deflectingBodies ?? defaultDeflectingBodies,
       getObliquity: (julianDate) =>
         TSOFA.jauObl80(julianDate.jd, julianDate.offset) +
         TSOFA.jauPr00(julianDate.jd, julianDate.offset).depspr +
@@ -98,10 +111,12 @@ export class AstronomicalModelFactory {
    * Create the IAU 2006/2000A model (the default): `jauPnm06a`
    * precession-nutation, `jauObl06` with `jauNut06a` nutation, and
    * `jauGst06a` sidereal time.
+   * @param deflectingBodies - The solar system bodies to consider for the purposes of gravitational deflection.  Defaults to Sun, Jupiter, Saturn.
    * @returns A model using the IAU 2006/2000A precession-nutation model.
    */
-  static iau2006a(): AstronomicalModel {
+  static iau2006a(deflectingBodies?: Ephem[]): AstronomicalModel {
     return {
+      getDeflectingBodies: () => deflectingBodies ?? defaultDeflectingBodies,
       getObliquity: (julianDate) =>
         TSOFA.jauObl06(julianDate.jd, julianDate.offset) +
         TSOFA.jauNut06a(julianDate.jd, julianDate.offset).deps,

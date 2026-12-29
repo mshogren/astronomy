@@ -143,7 +143,7 @@ export class MoonPhaseSolver {
     return this.provider.getApparentPlace(
       body,
       julianDate,
-      [],
+      this.model.getDeflectingBodies(),
       this.model.getPrecessionNutation(julianDate)
     );
   }
