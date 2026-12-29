@@ -62,6 +62,10 @@ jobs:
       - name: test with coverage
         run: npm -w js/astronomy run test:coverage
 
+      - name: coverage summary
+        if: always()
+        run: node scripts/report-ci.mjs astronomy coverage >> "$GITHUB_STEP_SUMMARY"
+
       - name: upload coverage to Codecov
         # Token required because the branch is protected; fail_ci_if_error keeps a
         # Codecov hiccup from failing the build.
@@ -78,6 +82,10 @@ jobs:
       - name: mutation testing
         # Report only: Stryker's break threshold is null, so the score never fails the build.
         run: npm -w js/astronomy run mutation
+
+      - name: mutation summary
+        if: always()
+        run: node scripts/report-ci.mjs astronomy mutation >> "$GITHUB_STEP_SUMMARY"
 
       - name: compile
         run: npm -w js/astronomy run build
