@@ -28,16 +28,25 @@ import { ApparentPlaceProvider } from './ApparentPlaceProvider';
 import * as dates from './dates';
 import {
   AstronomicalModel,
+  AstronomicalModelCache,
   AstronomicalModelFactory,
+  ExactDateModelCache,
+  PassThroughModelCache,
 } from './AstronomicalModels';
 
 export {
   AstronomicalModelFactory,
   EquatorialCoordinates,
+  ExactDateModelCache,
+  PassThroughModelCache,
   Place,
   RiseTransitSet,
 };
-export type { ApparentPlaceProvider, AstronomicalModel };
+export type {
+  ApparentPlaceProvider,
+  AstronomicalModel,
+  AstronomicalModelCache,
+};
 
 /**
  * This class implements miscellaneous methods to calculate planetary and solar system phenomena.
