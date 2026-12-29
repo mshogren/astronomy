@@ -46,7 +46,7 @@ export class RiseTransitSetSolver {
   /**
    * Initializes a new instance of the RiseTransitSetSolver class.
    * @param provider - Source of apparent places for the local apparent positions.
-   * @param earthRadius
+   * @param earthRadius - The Earth's radius in kilometres.
    */
   constructor(provider: ApparentPlaceProvider, earthRadius: number) {
     this.defaultMaxIterations = 10;

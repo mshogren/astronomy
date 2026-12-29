@@ -25,3 +25,7 @@ The calculations provided should closely agree with the data provided by the
 - [EquatorialCoordinates](classes/EquatorialCoordinates.md)
 - [Place](classes/Place.md)
 - [RiseTransitSet](classes/RiseTransitSet.md)
+
+## Interfaces
+
+- [ApparentPlaceProvider](interfaces/ApparentPlaceProvider.md)

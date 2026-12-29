@@ -25,19 +25,30 @@ import { MoonPhaseSolver } from './moonPhaseSolver';
 import { Place } from './Place';
 import { RiseTransitSet, RiseTransitSetSolver } from './RiseTransitSet';
 import { ApparentPlaceProvider } from './ApparentPlaceProvider';
-import {
-  dateToJulianDate,
-  dateToTtJulianDate,
-  julianDateToDate,
-  ttJulianDateToDate,
-} from './dates';
+import * as dates from './dates';
 
 export { EquatorialCoordinates, Place, RiseTransitSet };
+export type { ApparentPlaceProvider };
 
 /**
  * This class implements miscellaneous methods to calculate planetary and solar system phenomena.
  */
 export class Astronomy implements ApparentPlaceProvider {
+  /**
+   * Seconds per day.
+   */
+  dayseconds: number;
+
+  /**
+   * Degrees to radians.
+   */
+  degToRad: number;
+
+  /**
+   * Julian Date at the Unix epoch (1970-01-01T00:00:00Z).
+   */
+  unixEpochJulianDate: number;
+
   private clight: number;
 
   private corrections: ApparentCorrections;
@@ -49,14 +60,15 @@ export class Astronomy implements ApparentPlaceProvider {
   private riseTransitSetSolver: RiseTransitSetSolver;
 
   /**
-   * Initializes a new instance of the Ephemerides class.
+   * Initializes a new instance of the Astronomy class.
    * @param ephem - The implementation of JPL Development Ephemerides to use.
    */
   constructor(ephem: Ephemerides) {
-    TSOFA.DAYSEC_$LI$();
-    TSOFA.DD2R_$LI$();
+    this.dayseconds = TSOFA.DAYSEC_$LI$();
+    this.degToRad = TSOFA.DD2R_$LI$();
     TSOFA.D2PI_$LI$();
     TSOFA.TTMTAI_$LI$();
+    this.unixEpochJulianDate = dates.unixEpochJulianDate;
     this.clight = ephem.clight / 1000;
     this.corrections = new ApparentCorrections(this.clight, ephem.au);
     this.ephem = ephem;
@@ -65,6 +77,30 @@ export class Astronomy implements ApparentPlaceProvider {
       this,
       ephem.earthRadius
     );
+  }
+
+  /**
+   * Convert an equatorial position vector to right ascension and declination. No precession or
+   * nutation is applied here; the frame of the result is the frame of the supplied vector
+   * (for example, the true equator and equinox of date from {@link getApparentPlace}, or the
+   * ICRF/J2000 axes from {@link getAstrometricPlace}).
+   * @param position - The three-component position vector to convert.
+   * @returns The right ascension (normalized to [0, 2π)) and declination, in radians.
+   */
+  convertToEquatorialCoordinates(position: number[]): EquatorialCoordinates {
+    return EquatorialCoordinates.fromPosition(position);
+  }
+
+  /**
+   * Calculates the UTC Julian Date from a given `Date` object. A `Date` is an absolute
+   * UTC instant; this conversion applies no TT or ΔT adjustment. Use
+   * {@link utcJulianDateToTt} before passing the result to a method that takes TT/TDB
+   * Julian dates.
+   * @param date - The UTC date to convert.
+   * @returns A `JulianDate` in UTC.
+   */
+  dateToJulianDate(date: Date): JulianDate {
+    return dates.dateToJulianDate(date);
   }
 
   /**
@@ -163,9 +199,9 @@ export class Astronomy implements ApparentPlaceProvider {
     phase: number
   ): JulianDate | Date {
     const isDate = date instanceof Date;
-    const start = isDate ? dateToTtJulianDate(date) : date;
+    const start = isDate ? dates.dateToTtJulianDate(date) : date;
     const result = this.moonPhaseSolver.approximateNextMoonPhase(start, phase);
-    return isDate ? ttJulianDateToDate(result) : result;
+    return isDate ? dates.ttJulianDateToDate(result) : result;
   }
 
   /**
@@ -246,13 +282,13 @@ export class Astronomy implements ApparentPlaceProvider {
     time: JulianDate | Date
   ): Promise<JulianDate | Date> {
     const isDate = time instanceof Date;
-    const estimate = isDate ? dateToTtJulianDate(time) : time;
+    const estimate = isDate ? dates.dateToTtJulianDate(time) : time;
     const result = await this.moonPhaseSolver.dateOfPhase(
       body,
       phase,
       estimate
     );
-    return isDate ? ttJulianDateToDate(result) : result;
+    return isDate ? dates.ttJulianDateToDate(result) : result;
   }
 
   /**
@@ -312,7 +348,8 @@ export class Astronomy implements ApparentPlaceProvider {
     body: Ephem,
     time: JulianDate | Date
   ): Promise<number> {
-    const julianDate = time instanceof Date ? dateToTtJulianDate(time) : time;
+    const julianDate =
+      time instanceof Date ? dates.dateToTtJulianDate(time) : time;
     return this.moonPhaseSolver.illuminatedFraction(body, julianDate);
   }
 
@@ -429,16 +466,16 @@ export class Astronomy implements ApparentPlaceProvider {
       }
       const result = await this.riseTransitSetSolver.compute(
         body,
-        dateToJulianDate(time),
+        dates.dateToJulianDate(time),
         latitude,
         longitude,
         standardAltitude,
         maxIterations
       );
       return new RiseTransitSet<Date>(
-        result.rise === null ? null : julianDateToDate(result.rise),
-        julianDateToDate(result.transit),
-        result.set === null ? null : julianDateToDate(result.set)
+        result.rise === null ? null : dates.julianDateToDate(result.rise),
+        dates.julianDateToDate(result.transit),
+        result.set === null ? null : dates.julianDateToDate(result.set)
       );
     }
     return this.riseTransitSetSolver.compute(
@@ -449,5 +486,26 @@ export class Astronomy implements ApparentPlaceProvider {
       standardAltitude,
       maxIterations
     );
+  }
+
+  /**
+   * Calculates the UTC `Date` from a given `JulianDate` in UTC. This conversion applies no
+   * TT or ΔT adjustment; use it for UTC Julian dates (such as rise/transit/set results).
+   * @param julianDate - The UTC `JulianDate` to convert.
+   * @returns A UTC `Date`.
+   */
+  julianDateToDate(julianDate: JulianDate): Date {
+    return dates.julianDateToDate(julianDate);
+  }
+
+  /**
+   * Convert a UTC Julian Date to Terrestrial Time (within a few ms of TDB), for methods
+   * that take TT/TDB Julian dates such as {@link getApparentPlace}. The Date overloads of
+   * those methods perform the UTC/TT conversion themselves.
+   * @param julianDate - The UTC JulianDate to convert.
+   * @returns The Julian Date in Terrestrial Time.
+   */
+  utcJulianDateToTt(julianDate: JulianDate): JulianDate {
+    return dates.utcJulianDateToTt(julianDate);
   }
 }

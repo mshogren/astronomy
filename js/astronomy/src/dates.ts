@@ -36,7 +36,7 @@ export function julianDateToDate(julianDate: JulianDate): Date {
 
 /**
  * Convert a UTC Julian Date to Terrestrial Time (within a few ms of TDB), for methods
- * that take TT/TDB Julian dates such as {@link getApparentPlace}. The Date overloads of
+ * that take TT/TDB Julian dates such as {@link Astronomy.getApparentPlace}. The Date overloads of
  * those methods perform the UTC/TT conversion themselves.
  * @param julianDate - The UTC JulianDate to convert.
  * @returns The Julian Date in Terrestrial Time.
@@ -46,6 +46,13 @@ export function utcJulianDateToTt(julianDate: JulianDate): JulianDate {
   return new JulianDate(tai.djm0, tai.djm1 + TSOFA.TTMTAI / TSOFA.DAYSEC);
 }
 
+/**
+ * Converts a JavaScript `Date` (an absolute UTC instant) to a Terrestrial Time (TT/TDB)
+ * Julian Date, for methods that take TT/TDB Julian dates. An invalid date throws a
+ * `RangeError`.
+ * @param date - The UTC date to convert.
+ * @returns The Julian Date in Terrestrial Time.
+ */
 export function dateToTtJulianDate(date: Date): JulianDate {
   if (Number.isNaN(date.getTime())) {
     throw new RangeError('Invalid date');
@@ -53,6 +60,12 @@ export function dateToTtJulianDate(date: Date): JulianDate {
   return utcJulianDateToTt(dateToJulianDate(date));
 }
 
+/**
+ * Converts a Terrestrial Time (TT/TDB) Julian Date to a JavaScript `Date` (an absolute
+ * UTC instant).
+ * @param julianDate - The TT/TDB Julian Date to convert.
+ * @returns The corresponding UTC `Date`.
+ */
 export function ttJulianDateToDate(julianDate: JulianDate): Date {
   const tai = TSOFA.jauTttai(julianDate.jd, julianDate.offset);
   const utc = TSOFA.jauTaiutc(tai.djm0, tai.djm1);
