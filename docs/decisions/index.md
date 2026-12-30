@@ -25,6 +25,11 @@ General information about architectural decision records is available at <https:
 * [ADR-0014](0014-circumpolar-and-day-normalisation.md) - Circumpolar handling and day normalisation in rise/transit/set
 * [ADR-0015](0015-evaluate-sidereal-time-once-per-day.md) - Evaluate sidereal time once per day and interpolate it linearly
 * [ADR-0016](0016-use-tt-julian-dates-except-rise-transit-set.md) - Use TT/TDB Julian dates except in rise/transit/set
+* [ADR-0017](0017-make-gravitational-deflection-configurable.md) - Make gravitational deflection configurable per astronomical model
+* [ADR-0018](0018-selectable-astronomical-models.md) - Selectable precession-nutation, obliquity and sidereal-time models
+* [ADR-0019](0019-parallelize-apparent-place-calls.md) - Parallelize independent apparent-place calls
+* [ADR-0020](0020-cache-model-calculations-by-exact-date.md) - Cache model calculations by exact Julian date
+* [ADR-0021](0021-dedupe-ephemeris-initialization-and-fetches.md) - Deduplicate ephemeris initialization and coefficient fetches
 
 <!-- adrlogstop -->
 
