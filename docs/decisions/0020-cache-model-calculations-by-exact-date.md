@@ -4,9 +4,11 @@
 
 The precession-nutation matrix, obliquity and sidereal-time model calls dominate full-model
 cost (~1 ms each for IAU 2000A/2006A nutation series). In one benchmark run there are 992
-`getPrecessionNutation` calls and 620 `getSiderealTime` calls, but only 33 unique matrix
-dates (Feb 28–Apr 1 2027) and 32 unique sidereal dates: the same dates repeat across bodies
-and adjacent RTS day windows.
+`getPrecessionNutation` calls and 620 `getSiderealTime` calls, but only 64 unique matrix
+cache keys and 32 unique sidereal keys. The 33 UTC RTS dates (Feb 28–Apr 1 2027) repeat
+across bodies and adjacent day windows; the Moon illuminated-fraction calls use 31 distinct
+TT dates (`Date`→TT adds 69.184 s, so their keys differ from the UTC keys). That is about
+15.5× fewer matrix computations and 19× fewer sidereal computations.
 
 ## Decision Drivers
 
